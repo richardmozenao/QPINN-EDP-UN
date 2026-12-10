@@ -149,3 +149,32 @@ con esos máximos (ver §6).
 - PennyLane `qml.qnn.TorchLayer`:
   https://docs.pennylane.ai/en/stable/code/api/pennylane.qnn.TorchLayer.html
 - No se encontró código público de los autores (arXiv v1, feb. 2026); la replicación es desde cero.
+
+## 10. Plan propuesto (queda ~1 semana) — *propuesta, no decidida*
+
+Objetivo doble: cumplir la réplica (peso alto) y un aporte con sabor biológico.
+
+| Día | Trabajo |
+|---|---|
+| 0 | Cerrar alcance (1D; 2D fuera), esqueleto del repo, nota de 1 página (semana 1). |
+| 1 | PINN clásica calor 1D + referencia analítica + métricas + loss vs iteración. |
+| 2 | FNN-TE-QPINN y QNN-TE-QPINN (4 qubits, 3 capas, 2–5k puntos, L-BFGS 150). Tabla de réplica. |
+| 3 | 3 semillas, barrido `n ∈ {2,3,4,6}`, ablación `⊗Z` vs `Z₀` (cubre la sugerencia del profesor). |
+| 4 | Fisher–KPP (`u_t = D u_xx + ρu(1−u)`) + solución exacta + BC/IC exactas + PINN clásica. |
+| 5 | Los 3 modelos en Fisher–KPP; velocidad de frente vs `2√(ρD)`, sensibilidad `D, ρ`. |
+| 6 | Informe 6–8 págs, slides, `README.md` con comandos, smoke test en entorno limpio. |
+| 7 | Buffer + ensayo + entrega. |
+
+Aporte candidato (elegir uno; A es el de menor riesgo):
+
+- **A. Invasión tumoral / Fisher–KPP (recomendado)**: misma EDP parabólica + término logístico;
+  solución exacta `u=(1+e^{k(x-vt)})^{-2}`, `k=√(ρ/6D)`, `v=5√(ρD/6)` (verificada numéricamente).
+  Métricas biológicas: posición del frente, velocidad medida vs teoría, sensibilidad a `D,ρ`.
+  Respaldo: los autores ya publicaron el marco TE-QPINN para reacción–difusión (arXiv:2602.09291).
+- **B. Penetración de binder/fármaco en tejido** (`u_t = D u_xx − k_on u(B−b)`, `b_t = …`): muy
+  alineado con la línea de binders del autor del repo, pero sin solución exacta y con 2 campos.
+- **C. Genómica de poblaciones** (difusión de Kimura/Wright–Fisher): coeficientes variables, sin
+  referencia exacta; riesgo alto para 1 semana.
+
+Regla de recorte: si falta tiempo, se sacrifica el barrido de qubits antes que la tabla de réplica;
+plan B del aporte = barrido de qubits + discusión citando arXiv:2602.09291.
