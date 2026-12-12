@@ -21,3 +21,9 @@ venv/
 .vscode/
 .idea/
 .DS_Store
+
+# Notas para agentes (no se versiona)
+/AGENTS.md
+
+/Obsidian
+/references
