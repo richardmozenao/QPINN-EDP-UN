@@ -8,6 +8,8 @@
 \usepackage{array}
 \usepackage{hyperref}
 \usepackage{geometry}
+\usepackage[backend=biber, style=ieee]{biblatex}
+\addbibresource{referencias.bib}
 \geometry{margin=2.5cm}
 
 \title{Replicación y benchmarking de PINNs cuánticas con embedding entrenable para difusión térmica.}
@@ -25,15 +27,13 @@ En
 
 \section{Marco Teorico}
 
-\subsection{a}
+\section{Introducción}
 Lo
 
+\section{Metodología}
 \section{Configuración experimental y alcance de la réplica}
 
-La implementación sigue el esquema experimental de Tran et al.\ (2026): misma ecuación,
-mismo dominio y coeficiente de difusión, misma referencia RK45, mismo optimizador y mismas
-arquitecturas de red. Las únicas diferencias son de escala y no de método, como se resume en
-el Cuadro~\ref{tab:replica}.
+Para la PINN se tomó como referencia el repositorio de Dagrada \cite{dagrada_basic_pinn}. Para la variante cuántica se siguió el enfoque de Berger et al. \cite{berger2025_te_qpinns}, cuya implementación es pública \cite{berger2025_te_qpinns_repo}.
 
 \begin{table}[htbp]
 \centering
@@ -66,5 +66,14 @@ del escenario 1D del paper, de modo que las métricas (\texttt{L2\_rel}, $L_\inf
 final) puedan compararse tanto en la versión reducida como en la de igualdad de capacidad.
 Los puntos de colocación y el peso $\lambda$ permanecen en su valor actual, ya que el paper
 no los reporta para el caso 1D.
+
+\section{Resultados}
+
+\section{Conclusiones}
+
+
+\newpage
+\printbibliography
+
 
 \end{document}

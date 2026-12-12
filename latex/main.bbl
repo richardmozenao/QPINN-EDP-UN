@@ -1,0 +1,145 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{none/global//global/global/global}
+    \entry{dagrada_basic_pinn}{software}{}{}
+      \name{author}{1}{}{%
+        {{hash=9603ac9b7ea85ef4d4dbc7a00eb781c2}{%
+           family={Dagrada},
+           familyi={D\bibinitperiod},
+           given={Mario},
+           giveni={M\bibinitperiod}}}%
+      }
+      \strng{namehash}{9603ac9b7ea85ef4d4dbc7a00eb781c2}
+      \strng{fullhash}{9603ac9b7ea85ef4d4dbc7a00eb781c2}
+      \strng{fullhashraw}{9603ac9b7ea85ef4d4dbc7a00eb781c2}
+      \strng{bibnamehash}{9603ac9b7ea85ef4d4dbc7a00eb781c2}
+      \strng{authorbibnamehash}{9603ac9b7ea85ef4d4dbc7a00eb781c2}
+      \strng{authornamehash}{9603ac9b7ea85ef4d4dbc7a00eb781c2}
+      \strng{authorfullhash}{9603ac9b7ea85ef4d4dbc7a00eb781c2}
+      \strng{authorfullhashraw}{9603ac9b7ea85ef4d4dbc7a00eb781c2}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{note}{Commit acd85a0}
+      \field{title}{basic-pinn: Basic implementation of physics-informed neural networks for solving differential equations}
+      \field{urlday}{12}
+      \field{urlmonth}{12}
+      \field{urlyear}{2026}
+      \field{year}{2024}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://github.com/madagra/basic-pinn
+      \endverb
+      \verb{url}
+      \verb https://github.com/madagra/basic-pinn
+      \endverb
+    \endentry
+    \entry{berger2025_te_qpinns}{article}{}{}
+      \name{author}{3}{}{%
+        {{hash=9ed0dcfc6a472ad65ee8cc75949d7789}{%
+           family={Berger},
+           familyi={B\bibinitperiod},
+           given={Stefan},
+           giveni={S\bibinitperiod}}}%
+        {{hash=fd533854044911426d085ea442ca05d7}{%
+           family={Hosters},
+           familyi={H\bibinitperiod},
+           given={Norbert},
+           giveni={N\bibinitperiod}}}%
+        {{hash=28181041151c3c08221c47a2d5e1691d}{%
+           family={Möller},
+           familyi={M\bibinitperiod},
+           given={Matthias},
+           giveni={M\bibinitperiod}}}%
+      }
+      \strng{namehash}{855e02a2bb51fed9a4a6be1279151c44}
+      \strng{fullhash}{7aafab4bd986ca06b518fb0fb7c65d33}
+      \strng{fullhashraw}{7aafab4bd986ca06b518fb0fb7c65d33}
+      \strng{bibnamehash}{7aafab4bd986ca06b518fb0fb7c65d33}
+      \strng{authorbibnamehash}{7aafab4bd986ca06b518fb0fb7c65d33}
+      \strng{authornamehash}{855e02a2bb51fed9a4a6be1279151c44}
+      \strng{authorfullhash}{7aafab4bd986ca06b518fb0fb7c65d33}
+      \strng{authorfullhashraw}{7aafab4bd986ca06b518fb0fb7c65d33}
+      \field{extraname}{1}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Scientific Reports}
+      \field{number}{1}
+      \field{title}{Trainable embedding quantum physics informed neural networks for solving nonlinear {PDE}s}
+      \field{volume}{15}
+      \field{year}{2025}
+      \field{pages}{18823}
+      \range{pages}{1}
+      \verb{doi}
+      \verb 10.1038/s41598-025-02959-z
+      \endverb
+    \endentry
+    \entry{berger2025_te_qpinns_repo}{software}{}{}
+      \name{author}{3}{}{%
+        {{hash=9ed0dcfc6a472ad65ee8cc75949d7789}{%
+           family={Berger},
+           familyi={B\bibinitperiod},
+           given={Stefan},
+           giveni={S\bibinitperiod}}}%
+        {{hash=fd533854044911426d085ea442ca05d7}{%
+           family={Hosters},
+           familyi={H\bibinitperiod},
+           given={Norbert},
+           giveni={N\bibinitperiod}}}%
+        {{hash=28181041151c3c08221c47a2d5e1691d}{%
+           family={Möller},
+           familyi={M\bibinitperiod},
+           given={Matthias},
+           giveni={M\bibinitperiod}}}%
+      }
+      \strng{namehash}{855e02a2bb51fed9a4a6be1279151c44}
+      \strng{fullhash}{7aafab4bd986ca06b518fb0fb7c65d33}
+      \strng{fullhashraw}{7aafab4bd986ca06b518fb0fb7c65d33}
+      \strng{bibnamehash}{7aafab4bd986ca06b518fb0fb7c65d33}
+      \strng{authorbibnamehash}{7aafab4bd986ca06b518fb0fb7c65d33}
+      \strng{authornamehash}{855e02a2bb51fed9a4a6be1279151c44}
+      \strng{authorfullhash}{7aafab4bd986ca06b518fb0fb7c65d33}
+      \strng{authorfullhashraw}{7aafab4bd986ca06b518fb0fb7c65d33}
+      \field{extraname}{2}
+      \field{sortinit}{3}
+      \field{sortinithash}{ad6fe7482ffbd7b9f99c9e8b5dccd3d7}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{te-qpinns: Trainable Embedding Quantum Physics Informed Neural Networks}
+      \field{urlday}{12}
+      \field{urlmonth}{12}
+      \field{urlyear}{2026}
+      \field{year}{2025}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://git.rwth-aachen.de/berger.st.11.11/te-qpinns
+      \endverb
+      \verb{url}
+      \verb https://git.rwth-aachen.de/berger.st.11.11/te-qpinns
+      \endverb
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+

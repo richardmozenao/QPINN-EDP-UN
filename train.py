@@ -149,7 +149,9 @@ def write_comparison(outdir, metrics, prefix=""):
             "s_per_iter_ratio_vs_classical": ratio,
         })
 
-    csv_path = outdir / "comparison.csv"
+    # prefix también en el nombre: sin él, ou y fisher se pisan el mismo
+    # comparison.csv (heat queda igual: prefix = "" → comparison.csv).
+    csv_path = outdir / f"{prefix}comparison.csv"
     with csv_path.open("w") as f:
         f.write(",".join(fields) + "\n")
         for r in rows:
@@ -169,6 +171,27 @@ def main(argv=None):
     args = parse_args(argv)
     set_seeds(args.seed)
     device = pick_device(args.device)
+    if device.type == "cuda":
+        # PennyLane 0.45 (default.qubit + backprop) fabrica el estado |0⟩
+        # con np.zeros -> torch.as_tensor, que queda en CPU aunque los
+        # parámetros del circuito estén en GPU: el primer RY falla con
+        # "Expected all tensors to be on the same device". Movemos ese
+        # estado al dispositivo pedido. Solo se aplica con --device cuda:
+        # en CPU local no se toca nada (reproducibilidad fases 1-4).
+        # importlib: "from pennylane.devices.qubit import simulate" trae la
+        # función simulate del __init__, no el submódulo donde vive el global.
+        import importlib
+
+        _pl_sim = importlib.import_module("pennylane.devices.qubit.simulate")
+        _pl_orig_state = _pl_sim.create_initial_state
+
+        def _pl_state_on_device(wires, prep=None, like=None):
+            state = _pl_orig_state(wires, prep, like)
+            if isinstance(state, torch.Tensor):
+                return state.to(device)
+            return state
+
+        _pl_sim.create_initial_state = _pl_state_on_device
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     tag_prefix = "" if args.problem == "heat" else f"{args.problem}_"

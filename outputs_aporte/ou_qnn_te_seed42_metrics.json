@@ -1,0 +1,50 @@
+{
+  "model": "qnn_te",
+  "dim": 1,
+  "seed": 42,
+  "problem": "ou",
+  "problem_params": {
+    "theta": 1.0,
+    "D": 0.3183098861837907,
+    "m0": 0.5,
+    "v0": 0.15915494309189535
+  },
+  "epochs": 150,
+  "alpha": null,
+  "lam": 100.0,
+  "lr": 1.0,
+  "x_range": [
+    -2.0,
+    2.0
+  ],
+  "t_range": [
+    0.0,
+    1.0
+  ],
+  "n_qubits": 4,
+  "n_layers": 3,
+  "n_interior": 2000,
+  "n_boundary": 200,
+  "n_initial": 200,
+  "n_collocation_total": 2400,
+  "n_eval_grid": 40501,
+  "nx_eval": 401,
+  "nt_eval": 101,
+  "n_params": 88,
+  "device": "cuda",
+  "torch_version": "2.15.0+cu132",
+  "final_loss": 10.1034679815073,
+  "final_loss_parts": {
+    "loss": 10.1034679815073,
+    "pde": 0.8092932251627388,
+    "bc": 0.0019124952100911736,
+    "ic": 0.09102925235335445
+  },
+  "loss_min": 10.1034679815073,
+  "l2_rel": 0.8372439614278108,
+  "l_inf": 0.7274546830165023,
+  "total_time_s": 700.3852909000016,
+  "s_per_iter": 4.669235272666677,
+  "closure_evals": 1238,
+  "evals_per_s": 1.767598514824831
+}
