@@ -1,11 +1,17 @@
-"""Entrenamiento 1D contra la referencia RK45 (fases 1-4: clásica, FNN-TE, QNN-TE).
+"""Entrenamiento 1D contra la referencia (fases 1-4: clásica, FNN-TE, QNN-TE;
+fase 5: problemas del aporte con --problem).
 
 Uso: python train.py --dim 1 --model classical --epochs 150
      python train.py --model fnn_te --n-qubits 4 --layers 3 --epochs 150
      python train.py --model qnn_te --n-qubits 4 --layers 3 --epochs 150
+     python train.py --problem ou --model classical --outdir outputs_aporte
 Salidas en outputs/: curva de loss, métricas (L2_rel, L_inf) y tiempo.
 Con --model fnn_te / qnn_te además se escribe la tabla comparativa
 outputs/comparison.csv con los 3 modelos (lee los JSON existentes).
+
+--problem heat (por defecto) no cambia nada respecto de las fases 1-4: la
+misma referencia RK45, los mismos samplers de physics.py y el mismo tag de
+artefactos. ou/fisher usan physics_aporte.py + reference_aporte.py.
 """
 import argparse
 import json
@@ -29,14 +35,21 @@ from QNN_TE_QPINN import QNN_TE_QPINN
 from physics import (LAMBDA_BC_IC, sample_boundary, sample_initial,
                      sample_interior, total_loss)
 from reference_rk45 import ALPHA_1D, solve_heat_1d_rk45
+import physics_aporte as pa
+import reference_aporte as refa
 
 MODEL_NAMES = {"classical": "ClassicalPINN", "fnn_te": "FNN-TE-QPINN",
                "qnn_te": "QNN-TE-QPINN"}
+PROBLEM_NAMES = {"heat": "1D", "ou": "Fokker-Planck/OU 1D",
+                 "fisher": "Fisher-KPP 1D"}
 QUANTUM_MODELS = ("fnn_te", "qnn_te")
 
 
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description="PINN 1D (clásica / FNN-TE / QNN-TE)")
+    p.add_argument("--problem", default="heat",
+                   choices=["heat", "ou", "fisher"],
+                   help="heat (fases 1-4), ou o fisher (aporte, fase 5)")
     p.add_argument("--dim", type=int, default=1, choices=[1],
                    help="solo 1D en la fase 1+2 (2D es fase opcional)")
     p.add_argument("--model", default="classical",
@@ -96,19 +109,21 @@ def evaluate(model, x_eval, t_eval, u_ref, device):
     return l2_rel, linf
 
 
-def write_comparison(outdir, metrics):
-    """Tabla comparativa de los 3 modelos en outputs/comparison.csv (+ stdout).
+def write_comparison(outdir, metrics, prefix=""):
+    """Tabla comparativa de los 3 modelos en <outdir>/comparison.csv (+ stdout).
 
     Lee los JSON de los modelos que ya existen para la misma semilla (mismos
     puntos de colocación, misma pérdida, mismo optimizador y misma rejilla de
     evaluación: comparación controlada) y añade el modelo recién entrenado.
     No reescribe outputs/classical_* ni outputs/fnn_te_*.
+    prefix = "" para heat (sin cambios respecto de las fases 1-4) y
+    "<problema>_" para ou/fisher.
     """
     seed = metrics["seed"]
     rows_src = []
     missing = []
     for name in ("classical", "fnn_te", "qnn_te"):
-        path = outdir / f"{name}_seed{seed}_metrics.json"
+        path = outdir / f"{prefix}{name}_seed{seed}_metrics.json"
         if path.exists():
             rows_src.append(json.loads(path.read_text()))
         else:
@@ -156,15 +171,37 @@ def main(argv=None):
     device = pick_device(args.device)
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
-    tag = f"{args.model}_seed{args.seed}"
+    tag_prefix = "" if args.problem == "heat" else f"{args.problem}_"
+    tag = f"{tag_prefix}{args.model}_seed{args.seed}"
 
-    # Referencia ground truth (RK45) y puntos de colocación fijos con semilla.
-    x_eval, t_eval, u_ref = solve_heat_1d_rk45(args.nx_eval, args.nt_eval, args.alpha)
-    points = {
-        "interior": sample_interior(args.n_interior, args.seed, device),
-        "boundary": sample_boundary(args.n_boundary, args.seed + 1, device),
-        "initial": sample_initial(args.n_initial, args.seed + 2, device),
-    }
+    # Referencia ground truth y puntos de colocación fijos con semilla.
+    # heat: idéntico a las fases 1-4 (RK45 + samplers de physics.py).
+    if args.problem == "heat":
+        x_eval, t_eval, u_ref = solve_heat_1d_rk45(args.nx_eval, args.nt_eval,
+                                                   args.alpha)
+        x_range, t_range = (-1.0, 1.0), (0.0, 1.0)
+        problem_params = {"alpha": args.alpha}
+        points = {
+            "interior": sample_interior(args.n_interior, args.seed, device),
+            "boundary": sample_boundary(args.n_boundary, args.seed + 1, device),
+            "initial": sample_initial(args.n_initial, args.seed + 2, device),
+        }
+
+        def loss_fn(u_fn, pts, lam):
+            return total_loss(u_fn, pts, args.alpha, lam)
+    else:
+        cfg = pa.PROBLEMS[args.problem]
+        x_range, t_range = cfg["x_range"], cfg["t_range"]
+        x_eval = np.linspace(x_range[0], x_range[1], args.nx_eval)
+        t_eval = np.linspace(t_range[0], t_range[1], args.nt_eval)
+        u_ref = refa.GRIDS[args.problem](x_eval, t_eval)  # (nt, nx)
+        problem_params = dict(cfg["params"])
+        points = pa.sample_points(args.problem, args.n_interior,
+                                  args.n_boundary, args.n_initial, args.seed,
+                                  device)
+
+        def loss_fn(u_fn, pts, lam):
+            return pa.total_loss(args.problem, u_fn, pts, lam)
 
     if args.model == "classical":
         model = ClassicalPINN().to(device)
@@ -188,14 +225,15 @@ def main(argv=None):
 
     def closure():
         opt.zero_grad(set_to_none=True)
-        loss, _ = total_loss(model, points, args.alpha, args.lam)
+        loss, _ = loss_fn(model, points, args.lam)
         loss.backward()
         eval_losses.append(loss.item())
         return loss
 
     n_total = (args.n_interior + args.n_boundary + args.n_initial)
-    print(f"modelo={args.model} dim={args.dim} seed={args.seed} "
-          f"epochs={args.epochs} device={device.type} params={n_params}")
+    print(f"problema={args.problem} modelo={args.model} dim={args.dim} "
+          f"seed={args.seed} epochs={args.epochs} device={device.type} "
+          f"params={n_params}")
     print(f"puntos de colocación: {n_total} "
           f"({args.n_interior} interior / {args.n_boundary} BC / {args.n_initial} IC)")
 
@@ -205,7 +243,7 @@ def main(argv=None):
         opt.step(closure)
         # Eval explícita tras el paso: el último closure puede ser un punto
         # de prueba de la búsqueda de línea, no el aceptado.
-        _, parts = total_loss(model, points, args.alpha, args.lam)
+        _, parts = loss_fn(model, points, args.lam)
         final_parts = {k: float(v.detach()) for k, v in parts.items()}
         step_losses.append(final_parts["loss"])
         if (step + 1) % 10 == 0 or step == 0:
@@ -225,8 +263,8 @@ def main(argv=None):
     ax.semilogy(range(len(eval_losses)), eval_losses, lw=1.2)
     ax.set_xlabel("evaluación de pérdida (L-BFGS)")
     ax.set_ylabel("loss")
-    ax.set_title(f"{MODEL_NAMES[args.model]} 1D — loss por iteración "
-                 f"(seed {args.seed}, {args.epochs} pasos)")
+    ax.set_title(f"{MODEL_NAMES[args.model]} {PROBLEM_NAMES[args.problem]} — "
+                 f"loss por iteración (seed {args.seed}, {args.epochs} pasos)")
     ax.grid(True, which="both", alpha=0.3)
     fig.tight_layout()
     fig.savefig(outdir / f"{tag}_loss.png", dpi=150)
@@ -234,7 +272,11 @@ def main(argv=None):
 
     metrics = {
         "model": args.model, "dim": args.dim, "seed": args.seed,
-        "epochs": args.epochs, "alpha": args.alpha, "lam": args.lam, "lr": args.lr,
+        "problem": args.problem, "problem_params": problem_params,
+        "epochs": args.epochs,
+        "alpha": args.alpha if args.problem == "heat" else None,
+        "lam": args.lam, "lr": args.lr,
+        "x_range": list(x_range), "t_range": list(t_range),
         "n_qubits": args.n_qubits if args.model in QUANTUM_MODELS else None,
         "n_layers": args.layers if args.model in QUANTUM_MODELS else None,
         "n_interior": args.n_interior, "n_boundary": args.n_boundary,
@@ -254,7 +296,7 @@ def main(argv=None):
     (outdir / f"{tag}_metrics.json").write_text(json.dumps(metrics, indent=2))
     torch.save(model.state_dict(), outdir / f"{tag}_ckpt.pt")
     if args.model in QUANTUM_MODELS:
-        write_comparison(outdir, metrics)
+        write_comparison(outdir, metrics, prefix=tag_prefix)
 
     print("\n=== Resultados ===")
     print(f"iteraciones L-BFGS : {args.epochs}")

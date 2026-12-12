@@ -96,5 +96,5 @@ Obsidian/           # paper, rúbrica, plan y notas
 |---|---|---|
 | 1+2 | PINN clásica 1D + referencia + métricas | ✅ (L2_rel 1.55e-3, L∞ 3.02e-3, 0.75 s/iter en CPU) |
 | 3 | FNN-TE-QPINN | ✅ (L2_rel 1.82e-3, L∞ 3.06e-3, 9.14 s/iter = 12.2× CPU) |
-| 4 | QNN-TE-QPINN | pendiente |
+| 4 | QNN-TE-QPINN | ✅ (L2_rel 1.17, 9.69 s/iter = 12.9× CPU; QNN = la peor, como en el paper) |
 | 5 | Réplica, aporte propio, informe | pendiente |

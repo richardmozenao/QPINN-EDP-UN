@@ -5,6 +5,7 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{hyperref}
 \usepackage{geometry}
 \geometry{margin=2.5cm}
@@ -26,5 +27,44 @@ En
 
 \subsection{a}
 Lo
+
+\section{Configuración experimental y alcance de la réplica}
+
+La implementación sigue el esquema experimental de Tran et al.\ (2026): misma ecuación,
+mismo dominio y coeficiente de difusión, misma referencia RK45, mismo optimizador y mismas
+arquitecturas de red. Las únicas diferencias son de escala y no de método, como se resume en
+el Cuadro~\ref{tab:replica}.
+
+\begin{table}[htbp]
+\centering
+\caption{Configuración del paper frente a la implementación. ``Estado'' indica si el
+elemento se reproduce tal cual o si fue reducido para el equipo disponible.}
+\label{tab:replica}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{1.6cm}@{}}
+\toprule
+Aspecto & Paper (Tran et al., 2026) & Repositorio & Estado \\
+\midrule
+EDP, dominio, $\alpha$ & $u_t = \alpha u_{xx}$, $x \in [-1,1]$, $t \in [0,1]$, $\alpha = 0.01/\pi$, Dirichlet homogéneo & Idéntico en \texttt{physics.py} & Igual \\
+Referencia & Método de líneas + \texttt{solve\_ivp} (RK45) & Idéntico, validado contra la solución analítica ($< 10^{-6}$) & Igual \\
+Optimizador & L-BFGS con búsqueda de línea \texttt{strong\_wolfe}, 150 épocas & Idéntico & Igual \\
+PINN base & MLP de 4 capas ocultas $\times$ 50 neuronas, \texttt{Tanh} & Idéntico en \texttt{ClassicalPinn.py} & Igual \\
+Embedding clásico (FNN-TE) & FNN de 2 capas $\times$ 10 neuronas, \texttt{Tanh} $\rightarrow \times\pi$ & Idéntico en \texttt{FNN\_TE\_QPINN.py} & Igual \\
+Circuito variacional & Ansatz eficiente en hardware, codificación $R_y$ y observable $\bigotimes_k Z_k$ & Misma estructura en \texttt{QNN\_TE\_QPINN.py} & Igual \\
+Precisión numérica & \texttt{float64}, expectativas analíticas (sin \texttt{shots}) & Idéntico & Igual \\
+Qubits y capas & 6 qubits (máximo de 8 qubits / 20 capas) & 4 qubits / 3 capas; corrida prevista a 6 qubits & Reducido \\
+Puntos de colocación & No reportados en 1D (125\,000 en 2D) & 2\,400 puntos & Reducido \\
+Pesos $\lambda_{\mathrm{BC}}, \lambda_{\mathrm{IC}}$ & No reportados en el paper & 100 (heredado de \texttt{references/}) & Asumido \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Las corridas base se ejecutaron con 4 qubits y 3 capas, un recorte decidido por el costo de
+entrenamiento en CPU. Está previsto repetirlas con 6 qubits, la configuración de referencia
+del escenario 1D del paper, de modo que las métricas (\texttt{L2\_rel}, $L_\infty$ y loss
+final) puedan compararse tanto en la versión reducida como en la de igualdad de capacidad.
+Los puntos de colocación y el peso $\lambda$ permanecen en su valor actual, ya que el paper
+no los reporta para el caso 1D.
 
 \end{document}
