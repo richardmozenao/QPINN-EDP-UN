@@ -33,7 +33,7 @@ from ClassicalPinn import ClassicalPINN
 from FNN_TE_QPINN import FNN_TE_QPINN
 from QNN_TE_QPINN import QNN_TE_QPINN
 from physics import (LAMBDA_BC_IC, sample_boundary, sample_initial,
-                     sample_interior, total_loss)
+                     sample_interior, total_loss, total_loss_chunked)
 from reference_rk45 import ALPHA_1D, solve_heat_1d_rk45
 import physics_aporte as pa
 import reference_aporte as refa
@@ -72,8 +72,15 @@ def parse_args(argv=None):
     p.add_argument("--nx-eval", type=int, default=401,
                    help="rejilla densa de evaluación (distinta del entrenamiento)")
     p.add_argument("--nt-eval", type=int, default=101)
+    p.add_argument("--pde-chunks", type=int, default=1,
+                   help="trozos de la PDE con backward por trozo (memoria ÷ "
+                        "chunks; gradiente equivalente hasta redondeo FP). 1 = "
+                        "sin troceo. ≥8 para qnn n≥7 / fnn n≥8 en GPU de 8 GB")
     p.add_argument("--device", default="auto", help="auto|cpu|cuda")
     p.add_argument("--outdir", default="outputs")
+    p.add_argument("--tag-suffix", default="",
+                   help="sufijo del tag de artefactos (barrido de qubits: "
+                        "_n2, _n6...); vacío = comportamiento clásico")
     return p.parse_args(argv)
 
 
@@ -109,7 +116,7 @@ def evaluate(model, x_eval, t_eval, u_ref, device):
     return l2_rel, linf
 
 
-def write_comparison(outdir, metrics, prefix=""):
+def write_comparison(outdir, metrics, prefix="", suffix=""):
     """Tabla comparativa de los 3 modelos en <outdir>/comparison.csv (+ stdout).
 
     Lee los JSON de los modelos que ya existen para la misma semilla (mismos
@@ -117,13 +124,14 @@ def write_comparison(outdir, metrics, prefix=""):
     evaluación: comparación controlada) y añade el modelo recién entrenado.
     No reescribe outputs/classical_* ni outputs/fnn_te_*.
     prefix = "" para heat (sin cambios respecto de las fases 1-4) y
-    "<problema>_" para ou/fisher.
+    "<problema>_" para ou/fisher. suffix = "" (normal) o "_n6" (barrido de
+    qubits: tablas por n y CSV comparison_n6.csv).
     """
     seed = metrics["seed"]
     rows_src = []
     missing = []
     for name in ("classical", "fnn_te", "qnn_te"):
-        path = outdir / f"{prefix}{name}_seed{seed}_metrics.json"
+        path = outdir / f"{prefix}{name}{suffix}_seed{seed}_metrics.json"
         if path.exists():
             rows_src.append(json.loads(path.read_text()))
         else:
@@ -151,7 +159,8 @@ def write_comparison(outdir, metrics, prefix=""):
 
     # prefix también en el nombre: sin él, ou y fisher se pisan el mismo
     # comparison.csv (heat queda igual: prefix = "" → comparison.csv).
-    csv_path = outdir / f"{prefix}comparison.csv"
+    # suffix tras "comparison": en el barrido hay un comparison_n6.csv por n.
+    csv_path = outdir / f"{prefix}comparison{suffix}.csv"
     with csv_path.open("w") as f:
         f.write(",".join(fields) + "\n")
         for r in rows:
@@ -195,7 +204,8 @@ def main(argv=None):
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     tag_prefix = "" if args.problem == "heat" else f"{args.problem}_"
-    tag = f"{tag_prefix}{args.model}_seed{args.seed}"
+    # tag-suffix: en el barrido de qubits queda p. ej. fnn_te_n6_seed42
+    tag = f"{tag_prefix}{args.model}{args.tag_suffix}_seed{args.seed}"
 
     # Referencia ground truth y puntos de colocación fijos con semilla.
     # heat: idéntico a las fases 1-4 (RK45 + samplers de physics.py).
@@ -246,10 +256,22 @@ def main(argv=None):
     eval_losses = []
     step_losses = []
 
+    # --pde-chunks >1 solo para heat (total_loss_chunked usa physics.py);
+    # ou/fisher conservan total_loss tal cual.
+    pde_chunks = args.pde_chunks
+    if pde_chunks > 1 and args.problem != "heat":
+        print("aviso: --pde-chunks solo está implementado para heat "
+              "→ se usa 1")
+        pde_chunks = 1
+
     def closure():
         opt.zero_grad(set_to_none=True)
-        loss, _ = loss_fn(model, points, args.lam)
-        loss.backward()
+        if pde_chunks > 1:
+            loss, _ = total_loss_chunked(model, points, args.alpha, args.lam,
+                                         chunks=pde_chunks, backward=True)
+        else:
+            loss, _ = loss_fn(model, points, args.lam)
+            loss.backward()
         eval_losses.append(loss.item())
         return loss
 
@@ -259,6 +281,9 @@ def main(argv=None):
           f"params={n_params}")
     print(f"puntos de colocación: {n_total} "
           f"({args.n_interior} interior / {args.n_boundary} BC / {args.n_initial} IC)")
+    if pde_chunks > 1:
+        print(f"pde troceada en {pde_chunks} trozos (pico de memoria ÷ "
+              f"{pde_chunks}; gradientes equivalentes hasta redondeo FP)")
 
     t0 = time.perf_counter()
     final_parts = None
@@ -266,7 +291,11 @@ def main(argv=None):
         opt.step(closure)
         # Eval explícita tras el paso: el último closure puede ser un punto
         # de prueba de la búsqueda de línea, no el aceptado.
-        _, parts = loss_fn(model, points, args.lam)
+        if pde_chunks > 1:
+            _, parts = total_loss_chunked(model, points, args.alpha, args.lam,
+                                          chunks=pde_chunks, backward=False)
+        else:
+            _, parts = loss_fn(model, points, args.lam)
         final_parts = {k: float(v.detach()) for k, v in parts.items()}
         step_losses.append(final_parts["loss"])
         if (step + 1) % 10 == 0 or step == 0:
@@ -307,6 +336,7 @@ def main(argv=None):
         "n_eval_grid": args.nx_eval * args.nt_eval,
         "nx_eval": args.nx_eval, "nt_eval": args.nt_eval,
         "n_params": n_params, "device": str(device),
+        "pde_chunks": pde_chunks,
         "torch_version": torch.__version__,
         "final_loss": step_losses[-1],
         "final_loss_parts": final_parts,
@@ -319,7 +349,8 @@ def main(argv=None):
     (outdir / f"{tag}_metrics.json").write_text(json.dumps(metrics, indent=2))
     torch.save(model.state_dict(), outdir / f"{tag}_ckpt.pt")
     if args.model in QUANTUM_MODELS:
-        write_comparison(outdir, metrics, prefix=tag_prefix)
+        write_comparison(outdir, metrics, prefix=tag_prefix,
+                         suffix=args.tag_suffix)
 
     print("\n=== Resultados ===")
     print(f"iteraciones L-BFGS : {args.epochs}")

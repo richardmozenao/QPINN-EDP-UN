@@ -139,6 +139,64 @@
       \verb https://git.rwth-aachen.de/berger.st.11.11/te-qpinns
       \endverb
     \endentry
+    \entry{tran2026_te_qpinns}{article}{}{}
+      \name{author}{5}{}{%
+        {{hash=6dd0dc05872e8a68b80e6de73cfb8bfd}{%
+           family={Tran},
+           familyi={T\bibinitperiod},
+           given={Ban\bibnamedelima Q.},
+           giveni={B\bibinitperiod\bibinitdelim Q\bibinitperiod}}}%
+        {{hash=3f019f68845a49e253ec0ca55738a07a}{%
+           family={Binandeh\bibnamedelima Dehaghani},
+           familyi={B\bibinitperiod\bibinitdelim D\bibinitperiod},
+           given={Nahid},
+           giveni={N\bibinitperiod}}}%
+        {{hash=a2609ff72022c9c68b737bdd79826975}{%
+           family={Wiśniewski},
+           familyi={W\bibinitperiod},
+           given={Rafal},
+           giveni={R\bibinitperiod}}}%
+        {{hash=27943307250a85db33c6670034d92ea9}{%
+           family={Mengel},
+           familyi={M\bibinitperiod},
+           given={Susan},
+           giveni={S\bibinitperiod}}}%
+        {{hash=fda7b2ea21f4da2d873463c51e92ac55}{%
+           family={Aguiar},
+           familyi={A\bibinitperiod},
+           given={A.\bibnamedelimi Pedro},
+           giveni={A\bibinitperiod\bibinitdelim P\bibinitperiod}}}%
+      }
+      \strng{namehash}{399c4199834eaad004e01cb66e6fa5a0}
+      \strng{fullhash}{6286276afa98b9f6fed9e43edde027f1}
+      \strng{fullhashraw}{6286276afa98b9f6fed9e43edde027f1}
+      \strng{bibnamehash}{6286276afa98b9f6fed9e43edde027f1}
+      \strng{authorbibnamehash}{6286276afa98b9f6fed9e43edde027f1}
+      \strng{authornamehash}{399c4199834eaad004e01cb66e6fa5a0}
+      \strng{authorfullhash}{6286276afa98b9f6fed9e43edde027f1}
+      \strng{authorfullhashraw}{6286276afa98b9f6fed9e43edde027f1}
+      \field{sortinit}{5}
+      \field{sortinithash}{20e9b4b0b173788c5dace24730f47d8c}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{arXiv preprint arXiv:2602.14596}
+      \field{title}{Quantum-Assisted Trainable-Embedding Physics-Informed Neural Networks for Parabolic {PDE}s}
+      \field{urlday}{12}
+      \field{urlmonth}{12}
+      \field{urlyear}{2026}
+      \field{year}{2026}
+      \field{urldateera}{ce}
+      \true{nocite}
+      \verb{doi}
+      \verb 10.48550/arXiv.2602.14596
+      \endverb
+      \verb{urlraw}
+      \verb https://arxiv.org/abs/2602.14596
+      \endverb
+      \verb{url}
+      \verb https://arxiv.org/abs/2602.14596
+      \endverb
+    \endentry
   \enddatalist
 \endrefsection
 \endinput

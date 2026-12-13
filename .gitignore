@@ -24,6 +24,10 @@ venv/
 
 # Notas para agentes (no se versiona)
 /AGENTS.md
+/.agents
+
+# Resultados anteriores a la re-corrida (respaldo local, no se versiona)
+/outputs_previos/
 
 /Obsidian
 /references

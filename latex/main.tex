@@ -8,43 +8,80 @@
 \usepackage{array}
 \usepackage{hyperref}
 \usepackage{geometry}
+\usepackage{placeins}  % \FloatBarrier: cierra el volcado de figuras antes de cambiar de sección
 \usepackage[backend=biber, style=ieee]{biblatex}
 \addbibresource{referencias.bib}
 \geometry{margin=2.5cm}
 
-\title{Replicación y benchmarking de PINNs cuánticas con embedding entrenable para difusión térmica.}
+\title{Benchmarking de PINNs cuánticas con embedding entrenable para difusión térmica.}
 \author{Richard Muñoz Henao \\ \small Universidad Nacional de Colombia, Sede Medellín}
 \date{Diciembre 2026}
 
 \begin{document}
 \maketitle
 \begin{abstract}
-En 
+Este trabajo replica la ecuación del calor 1D con tres arquitecturas de redes
+informadas por la física: una PINN clásica y dos PINNs cuánticas con embedding
+entrenable, la FNN-TE-QPINN y la QNN-TE-QPINN (Tran et al., 2026). Se conservó el
+esquema del paper (L-BFGS con búsqueda de línea \texttt{strong\_wolfe}, 150 épocas,
+\texttt{float64} y referencia por método de líneas + RK45), recortado a 4 qubits,
+3 capas y $2\,400$ puntos de colocación. El orden reportado se reprodujo. La PINN
+clásica y la FNN-TE terminan con pérdidas de $10^{-5}$ y error relativo $L_2$ cercano
+a $10^{-3}$; la QNN-TE se estanca en una pérdida de $\sim 2$. Como aporte propio se
+barrió el número de qubits $n \in \{2,\dots,6\}$. El error de la QNN-TE apenas se
+mueve con $n$, lo que apunta a un mínimo local en vez de falta de capacidad, mientras
+el de la FNN-TE mejora hasta $2{,}5\times$.
 \end{abstract}
 
 \tableofcontents
 \vspace{1em}
 
-\section{Marco Teorico}
-
 \section{Introducción}
-Lo
 
-\section{Metodología}
-\section{Configuración experimental y alcance de la réplica}
+Las PINNs no usan mallas. Para eso, la red se entrena contra el residuo de la
+ecuación en puntos de colocación, y las condiciones iniciales y de frontera entran
+como términos de penalización. El caso de trabajo es la ecuación del calor 1D
+($x \in [-1,1]$, $t \in [0,1]$, $\alpha = 0.01/\pi$, Dirichlet homogéneo), el escenario
+elegido para este informe. Como su solución analítica se conoce, el error de cualquier
+modelo se mide contra una referencia indiscutible.
+
+El paper elegido es el de \cite{tran2026_te_qpinns}. Compara dos PINNs cuánticas con
+embedding entrenable frente a una PINN clásica de referencia, y la diferencia entre sus
+dos variantes está en quién produce los ángulos de rotación del circuito. En la FNN-TE
+esos ángulos los da una red clásica pequeña; en la QNN-TE, un circuito auxiliar de la
+misma profundidad. Me ha interesado mucho el deep learning, y poder hacer deep learning
+con embeddings cuánticos me pareció fenomenal. Corría en simulador, además, y la
+dificultad estimada era media.
+
+Una QPINN mete un circuito paramétrico dentro de la red. Sus parámetros son ángulos de
+rotación $\phi_k \in [-\pi,\pi]$ y la salida es la expectativa del observable
+$\bigotimes_k Z_k$, acotada en $[-1,1]$. Con 4 qubits, nuestra QNN-TE tiene 88
+parámetros frente a los 7\,851 de la PINN clásica. El entrenamiento es idéntico para
+las tres arquitecturas, así que la escala del modelo queda como variable limpia para
+comparar.
+
+El objetivo principal es evaluar la metodología del paper reproduciendo sus métricas
+(error relativo $L_2$, $L_\infty$ y pérdida final) y comparando lo reportado con lo
+obtenido. Como aporte propio se barre el número de qubits, $n \in \{2,\dots,6\}$, y se
+mide su efecto en el error de las tres arquitecturas. La pregunta es simple. Si la
+QNN-TE mejora al ganar qubits, su problema era de capacidad; si no, de optimización.
+
+\section{Modelo y métodos}
 
 Para la PINN se tomó como referencia el repositorio de Dagrada \cite{dagrada_basic_pinn}. Para la variante cuántica se siguió el enfoque de Berger et al. \cite{berger2025_te_qpinns}, cuya implementación es pública \cite{berger2025_te_qpinns_repo}.
+
+\subsection{Comparación de ambas implementaciones}
 
 \begin{table}[htbp]
 \centering
 \caption{Configuración del paper frente a la implementación. ``Estado'' indica si el
 elemento se reproduce tal cual o si fue reducido para el equipo disponible.}
-\label{tab:replica}
+\label{tab:config}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{1.6cm}@{}}
 \toprule
-Aspecto & Paper (Tran et al., 2026) & Repositorio & Estado \\
+Aspecto & Paper (Tran et al., 2026) & Este repositorio & Estado \\
 \midrule
 EDP, dominio, $\alpha$ & $u_t = \alpha u_{xx}$, $x \in [-1,1]$, $t \in [0,1]$, $\alpha = 0.01/\pi$, Dirichlet homogéneo & Idéntico en \texttt{physics.py} & Igual \\
 Referencia & Método de líneas + \texttt{solve\_ivp} (RK45) & Idéntico, validado contra la solución analítica ($< 10^{-6}$) & Igual \\
@@ -55,7 +92,7 @@ Circuito variacional & Ansatz eficiente en hardware, codificación $R_y$ y obser
 Precisión numérica & \texttt{float64}, expectativas analíticas (sin \texttt{shots}) & Idéntico & Igual \\
 Qubits y capas & 6 qubits (máximo de 8 qubits / 20 capas) & 4 qubits / 3 capas; corrida prevista a 6 qubits & Reducido \\
 Puntos de colocación & No reportados en 1D (125\,000 en 2D) & 2\,400 puntos & Reducido \\
-Pesos $\lambda_{\mathrm{BC}}, \lambda_{\mathrm{IC}}$ & No reportados en el paper & 100 (heredado de \texttt{references/}) & Asumido \\
+Pesos $\lambda_{\mathrm{BC}}, \lambda_{\mathrm{IC}}$ & No reportados en el paper & 100 (heredado de \cite{berger2025_te_qpinns_repo}) & Estimado \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -67,12 +104,62 @@ final) puedan compararse tanto en la versión reducida como en la de igualdad de
 Los puntos de colocación y el peso $\lambda$ permanecen en su valor actual, ya que el paper
 no los reporta para el caso 1D.
 
-\section{Resultados}
+\subsection{Valores reportados frente a valores obtenidos}
+\subsubsection{Figuras: curvas de pérdida y perfiles de error}
+
+La solución de referencia del escenario 1D, calculada con el método de líneas
+integrado con RK45 y validada contra la solución analítica (error máximo
+$< 10^{-6}$), se muestra en la Figura~\ref{fig:ref-heat}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{../outputs/figuras/fig04_heat_seed42_reference_exact_solution_heatmap.png}
+\caption{Ecuación del calor 1D: solución exacta de referencia obtenida con el
+método de líneas + RK45 sobre la rejilla de evaluación de $401 \times 101$
+puntos. El eje horizontal es el tiempo $t \in [0,1]$ y el eje vertical la
+posición $x \in [-1,1]$. La banda de valores altos ($u \approx 1$) centrada en
+$x = 0.5$ y la de valores bajos ($u \approx -1$) en $x = -0.5$ corresponden a
+la condición inicial $u(x,0) = \sin(\pi x)$, que se difunde con
+$\alpha = 0.01/\pi$ y condiciones de Dirichlet homogéneas en $x = \pm 1$.}
+\label{fig:ref-heat}
+\end{figure}
+
+La convergencia, la solución predicha y los perfiles de error de los tres
+modelos se comparan en la Figura~\ref{fig:modelos-heat}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{../outputs/figuras/fig02_heat_seed42_3models_loss_solution_errors.png}
+\caption{Ecuación del calor 1D tras 150 épocas de L-BFGS (semilla 42).
+Columnas: (a) PINN clásico, (b) FNN-TE-QPINN y (c) QNN-TE-QPINN. Filas de
+arriba abajo: pérdida total (escala logarítmica; el eje cuenta las
+evaluaciones de la función de pérdida), solución predicha $u(t,x)$, error
+relativo $L_2$ punto a punto $|u_{ref}-u_{pred}|/\|u_{ref}\|_2$ y error
+absoluto $|u_{ref}-u_{pred}|$. PINN clásico y FNN-TE-QPINN convergen a
+pérdidas de $\sim 10^{-5}$ con errores de orden $10^{-3}$ y reconstruyen las
+bandas de la solución de referencia; QNN-TE-QPINN se estanca en una pérdida
+de $\sim 2$, subestima la amplitud y su error absoluto llega a $\sim 1.9$.}
+\label{fig:modelos-heat}
+\end{figure}
+
+\FloatBarrier
+
+\section{Aporte propio}
+\subsection{Efecto del número de qubits en el error}
+\subsection{Extra: segundo benchmark Fisher--KPP}
+
+\section{Discusión}
+\subsection{Discrepancias frente a los valores reportados}
+\subsection{Límites del simulador, del optimizador y del circuito}
 
 \section{Conclusiones}
 
+\appendix
+\section{Caso complementario: Ornstein--Uhlenbeck (Fokker--Planck con deriva lineal)}
 
 \newpage
+% Citar \cite{tran2026_te_qpinns} en el texto permite quitar esta línea.
+\nocite{tran2026_te_qpinns}
 \printbibliography
 
 
