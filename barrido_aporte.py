@@ -51,6 +51,8 @@ def parse_args(argv=None):
     p.add_argument("--pde-chunks", type=int, default=1,
                    help="se pasa a train.py (≥8 para qnn n≥7 / fnn n≥8 en "
                         "GPU de 8 GB; ver --pde-chunks de train.py)")
+    p.add_argument("--lam", type=float, default=None,
+                   help="λ_BC=λ_IC; se pasa a train.py (vacío = 100)")
     p.add_argument("--device", default="cuda", help="cuda en omarchy, cpu en local")
     p.add_argument("--outdir", default="outputs_barrido")
     p.add_argument("--force", action="store_true",
@@ -156,6 +158,8 @@ def main(argv=None):
                    "--device", args.device, "--outdir", str(outdir),
                    "--pde-chunks", str(args.pde_chunks),
                    "--tag-suffix", f"_n{n}"]
+            if args.lam is not None:
+                cmd += ["--lam", str(args.lam)]
             log(f"n={n} {model}: entrenando {args.epochs} iters en "
                 f"{args.device}...", logfile)
             t0 = time.time()

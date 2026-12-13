@@ -9,6 +9,8 @@
 \usepackage{hyperref}
 \usepackage{geometry}
 \usepackage{placeins}  % \FloatBarrier: cierra el volcado de figuras antes de cambiar de sección
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, decorations.pathreplacing}
 \usepackage[backend=biber, style=ieee]{biblatex}
 \addbibresource{referencias.bib}
 \geometry{margin=2.5cm}
@@ -20,17 +22,17 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-Este trabajo replica la ecuación del calor 1D con tres arquitecturas de redes
-informadas por la física: una PINN clásica y dos PINNs cuánticas con embedding
-entrenable, la FNN-TE-QPINN y la QNN-TE-QPINN (Tran et al., 2026). Se conservó el
-esquema del paper (L-BFGS con búsqueda de línea \texttt{strong\_wolfe}, 150 épocas,
-\texttt{float64} y referencia por método de líneas + RK45), recortado a 4 qubits,
-3 capas y $2\,400$ puntos de colocación. El orden reportado se reprodujo. La PINN
-clásica y la FNN-TE terminan con pérdidas de $10^{-5}$ y error relativo $L_2$ cercano
-a $10^{-3}$; la QNN-TE se estanca en una pérdida de $\sim 2$. Como aporte propio se
-barrió el número de qubits $n \in \{2,\dots,6\}$. El error de la QNN-TE apenas se
-mueve con $n$, lo que apunta a un mínimo local en vez de falta de capacidad, mientras
-el de la FNN-TE mejora hasta $2{,}5\times$.
+Las redes informadas por la física (PINNs) resuelven ecuaciones diferenciales
+entrenando una red neuronal cuya función de pérdida mide cuánto se incumple la
+ecuación (el residuo) en puntos elegidos al azar, junto con sus condiciones iniciales
+y de frontera. Este trabajo replica el estudio de Tran et al. (2026), que compara tres
+arquitecturas sobre la ecuación del calor en una dimensión: una PINN clásica de
+referencia y dos versiones cuánticas que reemplazan parte de la red por un circuito
+paramétrico con embedding entrenable (FNN-TE-QPINN y QNN-TE-QPINN). Se reprodujo el
+orden de precisión reportado en el paper. Las dos primeras arquitecturas resuelven la
+ecuación con errores pequeños; la QNN-TE queda muy atrás. Como aporte propio se varió
+el número de qubits: añadirlos no mejoró a la QNN-TE, lo que sugiere un problema de
+optimización más que de capacidad.
 \end{abstract}
 
 \tableofcontents
@@ -38,37 +40,85 @@ el de la FNN-TE mejora hasta $2{,}5\times$.
 
 \section{Introducción}
 
-Las PINNs no usan mallas. Para eso, la red se entrena contra el residuo de la
-ecuación en puntos de colocación, y las condiciones iniciales y de frontera entran
-como términos de penalización. El caso de trabajo es la ecuación del calor 1D
-($x \in [-1,1]$, $t \in [0,1]$, $\alpha = 0.01/\pi$, Dirichlet homogéneo), el escenario
-elegido para este informe. Como su solución analítica se conoce, el error de cualquier
-modelo se mide contra una referencia indiscutible.
+Las ecuaciones diferenciales describen fenómenos como la propagación del calor, y
+resolverlas numéricamente suele exigir mallas cuidadosas. Las redes informadas por la
+física (PINNs) toman otro camino. Entrenan una red neuronal con una función de pérdida
+que mide cuánto se incumple la ecuación (el residuo) en puntos elegidos al azar, junto
+con sus condiciones iniciales y de frontera. Cuando la pérdida baja lo bastante, la red
+es la solución.
 
-El paper elegido es el de \cite{tran2026_te_qpinns}. Compara dos PINNs cuánticas con
-embedding entrenable frente a una PINN clásica de referencia, y la diferencia entre sus
-dos variantes está en quién produce los ángulos de rotación del circuito. En la FNN-TE
-esos ángulos los da una red clásica pequeña; en la QNN-TE, un circuito auxiliar de la
-misma profundidad. Me ha interesado mucho el deep learning, y poder hacer deep learning
-con embeddings cuánticos me pareció fenomenal. Corría en simulador, además, y la
-dificultad estimada era media.
+Una QPINN lleva esa idea un paso más allá. Dentro de la red hay un circuito cuántico
+de pocos qubits que transforma los datos en una representación que aprovecha la parte
+clásica. El paper elegido es el de \cite{tran2026_te_qpinns}. Compara dos formas de
+producir esa representación (una red neuronal pequeña, la otra un circuito auxiliar)
+frente a la PINN clásica, todo sobre la ecuación del calor en una dimensión. Elegí
+este paper por mi interés en el deep learning, y porque hacer deep learning con
+embeddings cuánticos me pareció fenomenal. También vi que el hardware disponible daba
+para una versión simple del entrenamiento del paper.
 
-Una QPINN mete un circuito paramétrico dentro de la red. Sus parámetros son ángulos de
-rotación $\phi_k \in [-\pi,\pi]$ y la salida es la expectativa del observable
-$\bigotimes_k Z_k$, acotada en $[-1,1]$. Con 4 qubits, nuestra QNN-TE tiene 88
-parámetros frente a los 7\,851 de la PINN clásica. El entrenamiento es idéntico para
-las tres arquitecturas, así que la escala del modelo queda como variable limpia para
-comparar.
-
-El objetivo principal es evaluar la metodología del paper reproduciendo sus métricas
-(error relativo $L_2$, $L_\infty$ y pérdida final) y comparando lo reportado con lo
-obtenido. Como aporte propio se barre el número de qubits, $n \in \{2,\dots,6\}$, y se
-mide su efecto en el error de las tres arquitecturas. La pregunta es simple. Si la
-QNN-TE mejora al ganar qubits, su problema era de capacidad; si no, de optimización.
+El objetivo de este informe es replicar el experimento del paper y comparar las tres
+arquitecturas resolviendo la misma ecuación. Como aporte propio se varió el número de
+qubits de las dos versiones cuánticas para medir su efecto en el error. Si la QNN-TE
+mejora al ganar qubits, su problema era de capacidad; si no, de optimización.
 
 \section{Modelo y métodos}
 
-Para la PINN se tomó como referencia el repositorio de Dagrada \cite{dagrada_basic_pinn}. Para la variante cuántica se siguió el enfoque de Berger et al. \cite{berger2025_te_qpinns}, cuya implementación es pública \cite{berger2025_te_qpinns_repo}.
+Para la PINN se tomó como referencia el repositorio de Dagrada \cite{dagrada_basic_pinn}. Para la variante cuántica se siguió el enfoque de Berger et al. \cite{berger2025_te_qpinns}, cuya implementación es pública \cite{berger2025_te_qpinns_repo}. El diseño del circuito auxiliar del embedding cuántico (QNN-TE) se contrastó además con el del trabajo previo de los mismos autores \cite{tran2026_x_te_qpinns}, que es donde se describe la arquitectura de embedding ``fully quantum'' que \cite{tran2026_te_qpinns} solo enuncia en una frase.
+
+\subsection{Anatomía de la QNN-TE-QPINN}
+
+La Figura~\ref{fig:qnn-forward} muestra el recorrido completo de un dato
+$(x,t)$ hasta la predicción $\hat u$. El bloque que produce $\varphi$ es un
+circuito entrenable ($\theta_{emb}$): no hay ninguna capa densa en el
+camino, y esa es la diferencia estructural frente a la FNN-TE, cuyo
+embedding es una red clásica.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  node distance=6.5mm,
+  cls/.style={draw=black!55, fill=black!4, rounded corners=2pt,
+    align=center, inner sep=3.5pt, text width=6.4cm, dashed},
+  qm/.style={draw=blue!55!black, fill=blue!8, rounded corners=2pt,
+    align=center, inner sep=3.5pt, text width=6.4cm},
+  arr/.style={-{Stealth[length=2.2mm]}, line width=0.6pt, black!70}
+]
+\node[cls] (dat) {datos crudos $(x,t)$\\ $x \in [-1,1]$, $t \in [0,1]$};
+\node[cls, below=of dat] (pre) {preproceso fijo\\
+  $\tilde x, \tilde t$ escalados a $[-0.95,\,0.95]$};
+\node[qm, below=of pre] (emb) {\textbf{Circuito auxiliar QNN} (la ``red'' del embedding)\\
+  $R_y(\text{datos})$ $\to$ $[\,R_x R_y R_z(\theta_{emb}) + \mathrm{CNOT}\,]^{\times 3}$
+  $\to$ $\langle Z_0 \rangle, \dots, \langle Z_{n-1} \rangle$};
+\node[cls, below=of emb] (phi) {escalado clásico\\
+  $\varphi_k = \pi \, \langle Z_k \rangle \in [-\pi, \pi]$};
+\node[qm, below=of phi] (var) {\textbf{$U_{var}$ (HEA compartido)}\\
+  $R_y(\varphi)$ $\to$ $[\,R_x R_y R_z(\theta) + \mathrm{CNOT}\,]^{\times L}$};
+\node[cls, below=of var] (out) {salida\\
+  $\hat u(x,t) = \langle \bigotimes_k Z_k \rangle$};
+\draw[arr] (dat) -- (pre);
+\draw[arr] (pre) -- (emb);
+\draw[arr] (emb) -- (phi);
+\draw[arr] (phi) -- (var);
+\draw[arr] (var) -- (out);
+\draw[decorate, decoration={brace, amplitude=4pt}, black!60]
+  ([xshift=-3pt]pre.north west) -- ([xshift=-3pt]phi.south west)
+  node[midway, left, rotate=90, align=center, inner sep=2pt]
+  {mapeo $(x,t) \mapsto \varphi$ (embedding)};
+\end{tikzpicture}
+\caption{Recorrido de un dato hasta la predicción en la QNN-TE-QPINN (con
+la convención de codificación de \cite{berger2025_te_qpinns_repo} dentro
+del circuito auxiliar). Bloques de borde sólido y relleno azul: etapas
+ejecutadas por circuitos cuánticos simulados; bloques discontinuos: etapas
+clásicas. El mapeo entrenable $(x,t) \mapsto \varphi$ lo calcula el
+circuito auxiliar \emph{sin ninguna capa densa}, que es la característica
+``fully quantum'' del embedding en la QNN-TE; en la FNN-TE ese mismo bloque
+es una red densa clásica y por eso esa variante es mixta. Los circuitos se
+simulan en clásico (\texttt{default.qubit}, \texttt{float64}) y sus
+derivadas se obtienen por retropropagación sobre la simulación, no por
+\texttt{parameter-shift}.}
+\label{fig:qnn-forward}
+\end{figure}
 
 \subsection{Comparación de ambas implementaciones}
 
@@ -150,6 +200,10 @@ de $\sim 2$, subestima la amplitud y su error absoluto llega a $\sim 1.9$.}
 
 \section{Discusión}
 \subsection{Discrepancias frente a los valores reportados}
+
+Un elemento a destacar es que, en ambas configuraciones probadas, la PINN clásica obtiene un error algo menor que la FNN-TE-QPINN: con $\lambda=10$, 5,25$\times$10$^{-4}$ frente a 6,84$\times$10$^{-4}$, y con $\lambda=100$, 1,56$\times$10$^{-3}$ frente a 1,82$\times$10$^{-3}$; en cambio, en el paper la FNN-TE queda ligeramente por debajo de la clásica (9,72$\times$10$^{-4}$ frente a 1,044$\times$10$^{-3}$). Conviene matizar este resultado: en réplicas sucesivas de la FNN-TE con la misma configuración, el error varió de 1,82$\times$10$^{-3}$ a 3,63$\times$10$^{-3}$ (semillas 42 y 53), es decir, un factor de hasta 2$\times$, superior a las brechas de 1,30$\times$ y 1,17$\times$ que separan a ambos modelos. En la práctica quedan \emph{empatados estadísticamente} con una sola semilla cada uno, igual que en el paper, donde la ventaja de la FNN-TE sobre la clásica es de solo 7\%, magnitud comparable al ruido. La ventaja reproducible de la FNN-TE es de eficiencia: alcanza ese error con 236 parámetros frente a 7851 de la clásica (33$\times$ menos), en línea con la \emph{compact parameterization} que promueve el paper. El barrido de $\lambda$ de la FNN-TE ($\lambda\in\{30,300\}$) se reporta en la tabla de sensibilidad.
+
+En cuanto al QNN, este no replica la cifra del paper bajo ninguna configuración probada: 1,10--1,17 con $\lambda\in\{10,100\}$, 2400--50\,000 puntos, 150 iteraciones, 5 semillas y 1--8 qubits. El problema no es de optimizador, de semilla ni de hardware sino de \emph{representación} (ver abajo), y se mantiene incluso usando el diseño de embedding ``fully quantum'' del trabajo previo de los mismos autores \cite{tran2026_x_te_qpinns}.
 \subsection{Límites del simulador, del optimizador y del circuito}
 
 \section{Conclusiones}

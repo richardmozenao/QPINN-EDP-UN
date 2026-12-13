@@ -19,6 +19,64 @@
 
 \refsection{0}
   \datalist[entry]{none/global//global/global/global}
+    \entry{tran2026_te_qpinns}{article}{}{}
+      \name{author}{5}{}{%
+        {{hash=6dd0dc05872e8a68b80e6de73cfb8bfd}{%
+           family={Tran},
+           familyi={T\bibinitperiod},
+           given={Ban\bibnamedelima Q.},
+           giveni={B\bibinitperiod\bibinitdelim Q\bibinitperiod}}}%
+        {{hash=3f019f68845a49e253ec0ca55738a07a}{%
+           family={Binandeh\bibnamedelima Dehaghani},
+           familyi={B\bibinitperiod\bibinitdelim D\bibinitperiod},
+           given={Nahid},
+           giveni={N\bibinitperiod}}}%
+        {{hash=a2609ff72022c9c68b737bdd79826975}{%
+           family={Wiśniewski},
+           familyi={W\bibinitperiod},
+           given={Rafal},
+           giveni={R\bibinitperiod}}}%
+        {{hash=27943307250a85db33c6670034d92ea9}{%
+           family={Mengel},
+           familyi={M\bibinitperiod},
+           given={Susan},
+           giveni={S\bibinitperiod}}}%
+        {{hash=fda7b2ea21f4da2d873463c51e92ac55}{%
+           family={Aguiar},
+           familyi={A\bibinitperiod},
+           given={A.\bibnamedelimi Pedro},
+           giveni={A\bibinitperiod\bibinitdelim P\bibinitperiod}}}%
+      }
+      \strng{namehash}{399c4199834eaad004e01cb66e6fa5a0}
+      \strng{fullhash}{6286276afa98b9f6fed9e43edde027f1}
+      \strng{fullhashraw}{6286276afa98b9f6fed9e43edde027f1}
+      \strng{bibnamehash}{6286276afa98b9f6fed9e43edde027f1}
+      \strng{authorbibnamehash}{6286276afa98b9f6fed9e43edde027f1}
+      \strng{authornamehash}{399c4199834eaad004e01cb66e6fa5a0}
+      \strng{authorfullhash}{6286276afa98b9f6fed9e43edde027f1}
+      \strng{authorfullhashraw}{6286276afa98b9f6fed9e43edde027f1}
+      \field{extraname}{1}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{arXiv preprint arXiv:2602.14596}
+      \field{title}{Quantum-Assisted Trainable-Embedding Physics-Informed Neural Networks for Parabolic {PDE}s}
+      \field{urlday}{12}
+      \field{urlmonth}{12}
+      \field{urlyear}{2026}
+      \field{year}{2026}
+      \field{urldateera}{ce}
+      \verb{doi}
+      \verb 10.48550/arXiv.2602.14596
+      \endverb
+      \verb{urlraw}
+      \verb https://arxiv.org/abs/2602.14596
+      \endverb
+      \verb{url}
+      \verb https://arxiv.org/abs/2602.14596
+      \endverb
+    \endentry
     \entry{dagrada_basic_pinn}{software}{}{}
       \name{author}{1}{}{%
         {{hash=9603ac9b7ea85ef4d4dbc7a00eb781c2}{%
@@ -35,8 +93,8 @@
       \strng{authornamehash}{9603ac9b7ea85ef4d4dbc7a00eb781c2}
       \strng{authorfullhash}{9603ac9b7ea85ef4d4dbc7a00eb781c2}
       \strng{authorfullhashraw}{9603ac9b7ea85ef4d4dbc7a00eb781c2}
-      \field{sortinit}{1}
-      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{note}{Commit acd85a0}
@@ -80,8 +138,8 @@
       \strng{authorfullhash}{7aafab4bd986ca06b518fb0fb7c65d33}
       \strng{authorfullhashraw}{7aafab4bd986ca06b518fb0fb7c65d33}
       \field{extraname}{1}
-      \field{sortinit}{2}
-      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{sortinit}{3}
+      \field{sortinithash}{ad6fe7482ffbd7b9f99c9e8b5dccd3d7}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{journaltitle}{Scientific Reports}
@@ -122,8 +180,8 @@
       \strng{authorfullhash}{7aafab4bd986ca06b518fb0fb7c65d33}
       \strng{authorfullhashraw}{7aafab4bd986ca06b518fb0fb7c65d33}
       \field{extraname}{2}
-      \field{sortinit}{3}
-      \field{sortinithash}{ad6fe7482ffbd7b9f99c9e8b5dccd3d7}
+      \field{sortinit}{4}
+      \field{sortinithash}{9381316451d1b9788675a07e972a12a7}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{title}{te-qpinns: Trainable Embedding Quantum Physics Informed Neural Networks}
@@ -139,7 +197,7 @@
       \verb https://git.rwth-aachen.de/berger.st.11.11/te-qpinns
       \endverb
     \endentry
-    \entry{tran2026_te_qpinns}{article}{}{}
+    \entry{tran2026_x_te_qpinns}{article}{}{}
       \name{author}{5}{}{%
         {{hash=6dd0dc05872e8a68b80e6de73cfb8bfd}{%
            family={Tran},
@@ -151,6 +209,11 @@
            familyi={B\bibinitperiod\bibinitdelim D\bibinitperiod},
            given={Nahid},
            giveni={N\bibinitperiod}}}%
+        {{hash=fda7b2ea21f4da2d873463c51e92ac55}{%
+           family={Aguiar},
+           familyi={A\bibinitperiod},
+           given={A.\bibnamedelimi Pedro},
+           giveni={A\bibinitperiod\bibinitdelim P\bibinitperiod}}}%
         {{hash=a2609ff72022c9c68b737bdd79826975}{%
            family={Wiśniewski},
            familyi={W\bibinitperiod},
@@ -161,40 +224,35 @@
            familyi={M\bibinitperiod},
            given={Susan},
            giveni={S\bibinitperiod}}}%
-        {{hash=fda7b2ea21f4da2d873463c51e92ac55}{%
-           family={Aguiar},
-           familyi={A\bibinitperiod},
-           given={A.\bibnamedelimi Pedro},
-           giveni={A\bibinitperiod\bibinitdelim P\bibinitperiod}}}%
       }
       \strng{namehash}{399c4199834eaad004e01cb66e6fa5a0}
-      \strng{fullhash}{6286276afa98b9f6fed9e43edde027f1}
-      \strng{fullhashraw}{6286276afa98b9f6fed9e43edde027f1}
-      \strng{bibnamehash}{6286276afa98b9f6fed9e43edde027f1}
-      \strng{authorbibnamehash}{6286276afa98b9f6fed9e43edde027f1}
+      \strng{fullhash}{fe4fc4fe540f57b91027a6590221c6a1}
+      \strng{fullhashraw}{fe4fc4fe540f57b91027a6590221c6a1}
+      \strng{bibnamehash}{fe4fc4fe540f57b91027a6590221c6a1}
+      \strng{authorbibnamehash}{fe4fc4fe540f57b91027a6590221c6a1}
       \strng{authornamehash}{399c4199834eaad004e01cb66e6fa5a0}
-      \strng{authorfullhash}{6286276afa98b9f6fed9e43edde027f1}
-      \strng{authorfullhashraw}{6286276afa98b9f6fed9e43edde027f1}
+      \strng{authorfullhash}{fe4fc4fe540f57b91027a6590221c6a1}
+      \strng{authorfullhashraw}{fe4fc4fe540f57b91027a6590221c6a1}
+      \field{extraname}{2}
       \field{sortinit}{5}
       \field{sortinithash}{20e9b4b0b173788c5dace24730f47d8c}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
-      \field{journaltitle}{arXiv preprint arXiv:2602.14596}
-      \field{title}{Quantum-Assisted Trainable-Embedding Physics-Informed Neural Networks for Parabolic {PDE}s}
-      \field{urlday}{12}
+      \field{journaltitle}{arXiv preprint arXiv:2602.09291}
+      \field{title}{A Trainable-Embedding Quantum Physics-Informed Framework for Multi-Species Reaction--Diffusion Systems}
+      \field{urlday}{13}
       \field{urlmonth}{12}
       \field{urlyear}{2026}
       \field{year}{2026}
       \field{urldateera}{ce}
-      \true{nocite}
       \verb{doi}
-      \verb 10.48550/arXiv.2602.14596
+      \verb 10.48550/arXiv.2602.09291
       \endverb
       \verb{urlraw}
-      \verb https://arxiv.org/abs/2602.14596
+      \verb https://arxiv.org/abs/2602.09291
       \endverb
       \verb{url}
-      \verb https://arxiv.org/abs/2602.14596
+      \verb https://arxiv.org/abs/2602.09291
       \endverb
     \endentry
   \enddatalist
