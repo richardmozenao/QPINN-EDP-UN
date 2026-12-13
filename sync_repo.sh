@@ -15,13 +15,7 @@ rsync -av \
   --exclude '__pycache__/' \
   --exclude '*.pyc' \
   --exclude '.ipynb_checkpoints/' \
-  --exclude 'outputs/' \
-  --exclude 'outputs_aporte/' \
-  --exclude 'outputs_barrido/' \
-  --exclude 'outputs_notebook/' \
-  --exclude 'outputs_previos/' \
-  --exclude 'outputs_sens/' \
-  --exclude 'outputs_diag/' \
+  --exclude 'outputs*/' \
   --exclude 'outputs_diag_gpu*.log' \
   ./ omarchy:Work/QPINN-EDP-UN/
 

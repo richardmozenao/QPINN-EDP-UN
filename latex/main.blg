@@ -1,14 +1,14 @@
-[0] Config.pm:344> INFO - This is Biber 2.24
-[0] Config.pm:347> INFO - Logfile is 'main.blg'
-[57] biber:357> INFO - === Sun Dec 13, 2026, 03:22:58
-[71] Biber.pm:434> INFO - Reading 'main.bcf'
-[134] Biber.pm:1017> INFO - Found 5 citekeys in bib section 0
-[148] Biber.pm:4507> INFO - Processing section 0
-[158] Biber.pm:4700> INFO - Looking for bibtex file 'referencias.bib' for section 0
-[158] bibtex.pm:1752> INFO - LaTeX decoding ...
-[162] bibtex.pm:1558> INFO - Found BibTeX data source 'referencias.bib'
-[234] UCollate.pm:95> INFO - Overriding locale 'es-ES' defaults 'variable = shifted' with 'variable = non-ignorable'
-[235] UCollate.pm:95> INFO - Overriding locale 'es-ES' defaults 'normalization = NFD' with 'normalization = prenormalized'
-[235] Biber.pm:4336> INFO - Sorting list 'none/global//global/global/global' of type 'entry' with template 'none' and locale 'es-ES'
-[247] bbl.pm:707> INFO - Writing 'main.bbl' with encoding 'UTF-8'
-[250] bbl.pm:810> INFO - Output to main.bbl
+[1] Config.pm:344> INFO - This is Biber 2.24
+[1] Config.pm:347> INFO - Logfile is 'main.blg'
+[183] biber:357> INFO - === Sun Dec 13, 2026, 12:58:36
+[224] Biber.pm:434> INFO - Reading 'main.bcf'
+[404] Biber.pm:1017> INFO - Found 5 citekeys in bib section 0
+[446] Biber.pm:4507> INFO - Processing section 0
+[473] Biber.pm:4700> INFO - Looking for bibtex file 'referencias.bib' for section 0
+[474] bibtex.pm:1752> INFO - LaTeX decoding ...
+[486] bibtex.pm:1558> INFO - Found BibTeX data source 'referencias.bib'
+[688] UCollate.pm:95> INFO - Overriding locale 'es-ES' defaults 'normalization = NFD' with 'normalization = prenormalized'
+[688] UCollate.pm:95> INFO - Overriding locale 'es-ES' defaults 'variable = shifted' with 'variable = non-ignorable'
+[688] Biber.pm:4336> INFO - Sorting list 'none/global//global/global/global' of type 'entry' with template 'none' and locale 'es-ES'
+[711] bbl.pm:707> INFO - Writing 'main.bbl' with encoding 'UTF-8'
+[717] bbl.pm:810> INFO - Output to main.bbl
