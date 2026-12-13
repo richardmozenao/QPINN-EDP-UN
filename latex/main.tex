@@ -9,6 +9,7 @@
 \usepackage{array}
 \usepackage{hyperref}
 \usepackage{geometry}
+\usepackage{float}
 \usepackage{placeins}  % \FloatBarrier: cierra el volcado de figuras antes de cambiar de sección
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta, positioning, decorations.pathreplacing}
@@ -31,11 +32,11 @@ arquitecturas sobre la ecuación del calor en una dimensión: una PINN clásica 
 referencia y dos versiones cuánticas que reemplazan parte de la red por un circuito
 paramétrico con embedding entrenable (FNN-TE-QPINN y QNN-TE-QPINN). Las dos primeras arquitecturas resuelven la
 ecuación con errores de orden $10^{-4}$, mejores que los reportados; la QNN-TE queda dos
-órdenes por detrás. Al acumular 96 corridas se encuentra que la diferencia entre la PINN
+órdenes por detrás. Al acumular 91 ejecuciones se encuentra que la diferencia entre la PINN
 clásica y la FNN-TE (1,1--1,6$\times$) es menor que la dispersión propia de cada modelo
 según semilla y peso de las condiciones (3--5$\times$), de modo que ninguna de las dos
 gana de forma robusta: empatan en el $\lambda$ óptimo y la ventaja de la FNN-TE es de
-eficiencia (27--33$\times$ menos parámetros). Como aporte propio se barrió el número de
+eficiencia (27--33$\times$ menos parámetros). Como aporte propio se hizo un barrido del número de
 qubits ($n=2\ldots7$): añadirlos no mejora a la QNN-TE, cuyo fallo es de codificación
 del embedding y no de capacidad (cambiar el \emph{encoding} la mejora 20$\times$ sin
 añadir parámetros).
@@ -71,58 +72,103 @@ mejora al ganar qubits, su problema era de capacidad; si no, de optimización.
 
 Para la PINN se tomó como referencia el repositorio de Dagrada \cite{dagrada_basic_pinn}. Para la variante cuántica se siguió el enfoque de Berger et al. \cite{berger2025_te_qpinns}, cuya implementación es pública \cite{berger2025_te_qpinns_repo}. El diseño del circuito auxiliar del embedding cuántico (QNN-TE) se contrastó además con el del trabajo previo de los mismos autores \cite{tran2026_x_te_qpinns}, que es donde se describe la arquitectura de embedding ``fully quantum'' que \cite{tran2026_te_qpinns} solo enuncia en una frase.
 
-\subsection{Anatomía de la QNN-TE-QPINN}
+\subsection{Anatomía de las tres arquitecturas}
+\label{sec:anatomia}
 
-La Figura~\ref{fig:qnn-forward} muestra el recorrido completo de un dato
-$(x,t)$ hasta la predicción $\hat u$. El bloque que produce $\varphi$ es un
-circuito entrenable ($\theta_{emb}$): no hay ninguna capa densa en el
-camino, y esa es la diferencia estructural frente a la FNN-TE, cuyo
-embedding es una red clásica.
+Las tres arquitecturas se pueden leer con la misma plantilla de tres etapas,
+que es lo que las distingue (Figura~\ref{fig:qnn-forward}):
+
+\begin{enumerate}
+\item \textbf{Embedding}: cómo se convierte $(x,t)$ en lo que consume el
+modelo. La PINN clásica no tiene: entran $x$ y $t$ directamente. La FNN-TE usa
+una red densa pequeña que termina en $n$ ángulos. La QNN-TE usa un circuito
+auxiliar entrenable que produce esos mismos $n$ ángulos, sin ninguna capa
+densa en el camino.
+\item \textbf{Bloque entrenable}: donde está la capacidad del modelo. En la
+clásica es un perceptrón de 4 capas; en las dos cuánticas es un circuito
+variacional de $n$ qubits y $L$ capas, cuya salida es la expectativa de un
+producto de $Z$, que cae en $[-1,1]$ por construcción.
+\item \textbf{Pérdida y retropropagación}: idénticas en las tres. La pérdida
+suma el residuo de la EDP y las condiciones inicial y de frontera, y el
+gradiente se obtiene por diferenciación automática del grafo completo; en las
+variantes cuánticas ese grafo incluye el circuito simulado.
+\end{enumerate}
 
 \begin{figure}[htbp]
 \centering
 \begin{tikzpicture}[
   font=\footnotesize,
-  node distance=6.5mm,
-  cls/.style={draw=black!55, fill=black!4, rounded corners=2pt,
-    align=center, inner sep=3.5pt, text width=6.4cm, dashed},
-  qm/.style={draw=blue!55!black, fill=blue!8, rounded corners=2pt,
-    align=center, inner sep=3.5pt, text width=6.4cm},
-  arr/.style={-{Stealth[length=2.2mm]}, line width=0.6pt, black!70}
+  box/.style={draw=black!50, rounded corners=2pt, align=center,
+              inner sep=2.5pt, text width=3.8cm, minimum height=1.25cm},
+  cls/.style={box, fill=black!6},
+  qm/.style={box, fill=blue!10, draw=blue!55!black},
+  hyb/.style={box, fill=blue!4, draw=blue!45!black, dashed},
+  arr/.style={-{Stealth[length=2.2mm]}, line width=0.6pt, black!65},
+  stage/.style={font=\footnotesize\bfseries, align=center},
+  rowl/.style={font=\footnotesize\bfseries, align=right, text width=1.9cm,
+               anchor=east}
 ]
-\node[cls] (dat) {datos crudos $(x,t)$\\ $x \in [-1,1]$, $t \in [0,1]$};
-\node[cls, below=of dat] (pre) {preproceso fijo\\
-  $\tilde x, \tilde t$ escalados a $[-0.95,\,0.95]$};
-\node[qm, below=of pre] (emb) {\textbf{Circuito auxiliar QNN} (la ``red'' del embedding)\\
-  $R_y(\text{datos})$ $\to$ $[\,R_x R_y R_z(\theta_{emb}) + \mathrm{CNOT}\,]^{\times 3}$
-  $\to$ $\langle Z_0 \rangle, \dots, \langle Z_{n-1} \rangle$};
-\node[cls, below=of emb] (phi) {escalado clásico\\
-  $\varphi_k = \pi \, \langle Z_k \rangle \in [-\pi, \pi]$};
-\node[qm, below=of phi] (var) {\textbf{$U_{var}$ (HEA compartido)}\\
-  $R_y(\varphi)$ $\to$ $[\,R_x R_y R_z(\theta) + \mathrm{CNOT}\,]^{\times L}$};
-\node[cls, below=of var] (out) {salida\\
-  $\hat u(x,t) = \langle \bigotimes_k Z_k \rangle$};
-\draw[arr] (dat) -- (pre);
-\draw[arr] (pre) -- (emb);
-\draw[arr] (emb) -- (phi);
-\draw[arr] (phi) -- (var);
-\draw[arr] (var) -- (out);
-\draw[decorate, decoration={brace, amplitude=4pt}, black!60]
-  ([xshift=-3pt]pre.north west) -- ([xshift=-3pt]phi.south west)
-  node[midway, left, rotate=90, align=center, inner sep=2pt]
-  {mapeo $(x,t) \mapsto \varphi$ (embedding)};
+% encabezados de etapa
+% bounding box fijo: define el eje de centrado (x = 4.0)
+\path (-3.9,2.0) rectangle (11.9,-6.9);
+\node[stage] at (0,1.5) {1 $\cdot$ Embedding};
+\node[stage] at (4.9,1.5) {2 $\cdot$ Bloque entrenable};
+\node[stage] at (9.8,1.5) {3 $\cdot$ Pérdida y gradiente};
+
+% ---- fila 1: PINN clásica ----
+\node[cls] (a1) at (0,0) {entran $x$ y $t$ directo};
+\node[cls] (a2) at (4.9,0) {MLP $4\times50$, $\tanh$};
+\node[cls] (a3) at (9.8,0) {$\mathcal{L}=\mathcal{L}_{PDE}+\lambda(\mathcal{L}_{BC}+\mathcal{L}_{IC})$\\
+  autograd sobre la MLP};
+\draw[arr] (a1) -- (a2);  \draw[arr] (a2) -- (a3);
+\node[rowl] at (-1.95,0) {PINN clásica};
+
+% ---- fila 2: FNN-TE-QPINN ----
+\node[cls] (b1) at (0,-2.9) {red $2\times10$ + $\tanh$\\
+  $\pi\tanh(\cdot)\Rightarrow n$ ángulos};
+\node[qm] (b2) at (4.9,-2.9) {circuito: $n=6$, $L=3$\\
+  $R_y(\varphi)\to$ VQC $\to\langle\bigotimes_k Z_k\rangle$};
+\node[hyb] (b3) at (9.8,-2.9) {misma $\mathcal{L}$\\
+  autograd sobre el circuito};
+\draw[arr] (b1) -- (b2);  \draw[arr] (b2) -- (b3);
+\node[rowl] at (-1.95,-2.9) {FNN-TE-QPINN};
+
+% ---- fila 3: QNN-TE-QPINN ----
+\node[qm] (c1) at (0,-5.8) {circuito auxiliar\\
+  $\langle Z_k\rangle\Rightarrow\pi\langle Z_k\rangle=\varphi_k$};
+\node[qm] (c2) at (4.9,-5.8) {el mismo circuito\\($\theta$ compartidos)};
+\node[hyb] (c3) at (9.8,-5.8) {misma $\mathcal{L}$\\
+  autograd (= parameter-shift)};
+\draw[arr] (c1) -- (c2);  \draw[arr] (c2) -- (c3);
+\node[rowl] at (-1.95,-5.8) {QNN-TE-QPINN};
+\draw[arr, dashed, blue!60!black] (b2) -- (c2);
+
 \end{tikzpicture}
-\caption{Recorrido de un dato hasta la predicción en la QNN-TE-QPINN (con
-la convención de codificación de \cite{berger2025_te_qpinns_repo} dentro
-del circuito auxiliar). Bloques de borde sólido y relleno azul: etapas
-ejecutadas por circuitos cuánticos simulados; bloques discontinuos: etapas
-clásicas. El mapeo entrenable $(x,t) \mapsto \varphi$ lo calcula el
-circuito auxiliar \emph{sin ninguna capa densa}, que es la característica
-``fully quantum'' del embedding en la QNN-TE; en la FNN-TE ese mismo bloque
-es una red densa clásica y por eso esa variante es mixta. Los circuitos se
-simulan en clásico (\texttt{default.qubit}, \texttt{float64}) y sus
-derivadas se obtienen por retropropagación sobre la simulación, no por
-\texttt{parameter-shift}.}
+
+\vspace{1.5mm}
+{\setlength{\fboxsep}{3pt}%
+ \fcolorbox{black!50}{black!3}{\parbox{11.4cm}{\centering\footnotesize
+   \textbf{Común a los tres:} $\mathcal{L}$ en 2\,400 puntos, L-BFGS con
+   \texttt{strong\_wolfe}, 150 iteraciones, \texttt{float64}; el gradiente es
+   retropropagación automática del grafo completo.}}}
+
+\vspace{1.5mm}
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Modelo & Etapa 1 & Etapa 2 & Parámetros \\
+\midrule
+PINN clásica & --- (entran $x,t$) & MLP $4\times50$ & 7\,851 \\
+FNN-TE-QPINN & red densa $2\times10$ + $\pi\tanh$ & circuito $n=6$, $L=3$ & 284 \\
+QNN-TE-QPINN & circuito auxiliar & circuito $n=6$, $L=3$ & 88 \\
+\bottomrule
+\end{tabular}
+
+\caption{Las tres arquitecturas con la misma plantilla de tres etapas. Gris:
+cálculo clásico. Azul: circuito cuántico simulado. Borde discontinuo: paso
+híbrido (el gradiente entra y sale del circuito). Lo que cambia entre modelos
+es la etapa 1 y, con ella, la etapa 2; la etapa 3 es común. Parámetros del
+caso 1D con $n=6$ (el modelo clásico no depende de $n$).}
 \label{fig:qnn-forward}
 \end{figure}
 
@@ -146,34 +192,33 @@ PINN base & MLP de 4 capas ocultas $\times$ 50 neuronas, \texttt{Tanh} & Idénti
 Embedding clásico (FNN-TE) & FNN de 2 capas $\times$ 10 neuronas, \texttt{Tanh} $\rightarrow \times\pi$ & Idéntico en \texttt{FNN\_TE\_QPINN.py} & Igual \\
 Circuito variacional & Ansatz eficiente en hardware, codificación $R_y$ y observable $\bigotimes_k Z_k$ & Misma estructura en \texttt{QNN\_TE\_QPINN.py} & Igual \\
 Precisión numérica & \texttt{float64}, expectativas analíticas (sin \texttt{shots}) & Idéntico & Igual \\
-Qubits y capas & 6 qubits (máximo de 8 qubits / 20 capas) & 3 capas fijas; barrido de $n=2\ldots7$; corridas oficiales en $n=4$, $5$ y $6$ & Barrido completo \\
+Qubits y capas & 6 qubits (máximo de 8 qubits / 20 capas) & 3 capas fijas; barrido de $n=2\ldots7$; ejecuciones oficiales en $n=4$, $5$ y $6$ & Barrido completo \\
 Puntos de colocación & No reportados en 1D (125\,000 en 2D) & 2\,400 puntos & Reducido \\
 Pesos $\lambda_{\mathrm{BC}}, \lambda_{\mathrm{IC}}$ & No reportados en el paper & 100 (heredado de \cite{berger2025_te_qpinns_repo}) & Estimado \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-La corrida base se ejecutó con 4 qubits y 3 capas, un recorte decidido por el costo de
-entrenamiento en CPU; después se repitió con 5 y 6 qubits, y se barrió todo $n=2\ldots7$
+La ejecución base usó 4 qubits y 3 capas, un recorte decidido por el costo de
+entrenamiento en CPU; después se repitió con 5 y 6 qubits, y se hizo un barrido completo con $n=2\ldots7$
 (Sección~\ref{sec:qubits}). El peso $\lambda$ se fijó en 10 tras un barrido sobre
 $\{10, 30, 100, 300, 1000\}$ (Sección~\ref{sec:lambda}), porque el paper no lo reporta
-para el caso 1D; los puntos de colocación quedaron en 2\,400 en todas las corridas
+para el caso 1D; los puntos de colocación quedaron en 2\,400 en todas las ejecuciones
 comparables, ya que resultaron ser una palanca menor que $\lambda$ (variar de 2\,400 a
 50\,000 mejora el error solo 1,8$\times$ a 20$\times$ el costo).
 
-\subsection{Valores reportados frente a valores obtenidos}
-\subsection{La corrida más cercana a la configuración del paper}
+\subsection{La ejecución más cercana a la configuración del paper}
 
 Antes de discutir las diferencias, conviene fijar el punto de comparación más
 justo que tenemos. La configuración del paper para el caso 1D es $n=6$ qubits
 (Figura~2 de \cite{tran2026_te_qpinns}, seis cables) con $L=3$ capas y 150
-iteraciones de L-BFGS. Nuestra corrida que la reproduce es
+iteraciones de L-BFGS. La nuestra, que la reproduce, es
 $n=6$, $L=3$, semilla 42, con $\lambda=10$ (el paper no publica $\lambda$;
 10 es el óptimo medido en la Sección~\ref{sec:lambda}).
 
 \begin{table}[htbp]
 \centering
-\caption{Corrida más cercana a la configuración del paper (calor 1D, $n=6$,
+\caption{Ejecución más cercana a la configuración del paper (calor 1D, $n=6$,
 $L=3$, 150 iteraciones, \texttt{float64}, 2\,400 puntos).}
 \label{tab:cercana}
 \footnotesize
@@ -196,63 +241,52 @@ magnitud}: la FNN-TE queda 6,9\% por debajo de la clásica en $L_2$ (y
 entre modelos coincide hasta la cuarta cifra con el del paper (0,9314 frente a
 0,9315). Es el único punto de todo el barrido donde eso ocurre.
 
-Ahora bien, es \textbf{una} corrida: esa misma configuración da
+Ahora bien, es \textbf{una} ejecución: esa misma configuración da
 $4{,}999\times10^{-4}$, $6{,}859\times10^{-4}$ y $8{,}215\times10^{-4}$ en las
 semillas 123, 7 y 99, y $6{,}151\times10^{-4}$ en GPU con la semilla 42. La
 Sección~\ref{sec:discusion} mide qué significa eso para la afirmación del
 paper.
 
-\subsubsection{Figuras: curvas de pérdida y perfiles de error}
-
-La solución de referencia del escenario 1D, calculada con el método de líneas
-integrado con RK45 y validada contra la solución analítica (error máximo
-$< 10^{-6}$), se muestra en la Figura~\ref{fig:ref-heat}.
-
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\textwidth]{../outputs/figuras/fig04_heat_seed42_reference_exact_solution_heatmap.png}
-\caption{Ecuación del calor 1D: solución exacta de referencia obtenida con el
-método de líneas + RK45 sobre la rejilla de evaluación de $401 \times 101$
-puntos. El eje horizontal es el tiempo $t \in [0,1]$ y el eje vertical la
-posición $x \in [-1,1]$. La banda de valores altos ($u \approx 1$) centrada en
-$x = 0.5$ y la de valores bajos ($u \approx -1$) en $x = -0.5$ corresponden a
-la condición inicial $u(x,0) = \sin(\pi x)$, que se difunde con
-$\alpha = 0.01/\pi$ y condiciones de Dirichlet homogéneas en $x = \pm 1$.}
-\label{fig:ref-heat}
-\end{figure}
+\includegraphics[width=\textwidth]{../outputs/figuras/fig08_heat_n6_lam10.png}
+\vspace{1mm}
+{\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & PINN clásica & FNN-TE & QNN-TE \\
+\midrule
+Paper, $L_2$ & 1,0438e-3 & 9,7227e-4 & 3,3843e-3 \\
+Esta ejecución, $L_2$ & 5,248e-4 & 4,888e-4 & 1,821e-2 \\
+Paper, $L_\infty$ & 1,8992e-3 & 2,1647e-3 & 6,4558e-3 \\
+Esta ejecución, $L_\infty$ & 1,059e-3 & 1,038e-3 & 4,004e-2 \\
+\bottomrule
+\end{tabular}}
 
-La convergencia, la solución predicha y los perfiles de error de los tres
-modelos se comparan en la Figura~\ref{fig:modelos-heat}.
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\textwidth]{../outputs/figuras/fig02_heat_seed42_3models_loss_solution_errors.png}
-\caption{Ecuación del calor 1D tras 150 épocas de L-BFGS (semilla 42).
-Columnas: (a) PINN clásico, (b) FNN-TE-QPINN y (c) QNN-TE-QPINN. Filas de
-arriba abajo: pérdida total (escala logarítmica; el eje cuenta las
-evaluaciones de la función de pérdida), solución predicha $u(t,x)$, error
-relativo $L_2$ punto a punto $|u_{ref}-u_{pred}|/\|u_{ref}\|_2$ y error
-absoluto $|u_{ref}-u_{pred}|$. PINN clásico y FNN-TE-QPINN convergen a
-pérdidas de $\sim 10^{-5}$ con errores de orden $10^{-3}$ y reconstruyen las
-bandas de la solución de referencia; QNN-TE-QPINN se estanca en una pérdida
-de $\sim 2$, subestima la amplitud y su error absoluto llega a $\sim 1.9$.}
-\label{fig:modelos-heat}
+\caption{La configuración del paper ($n=6$, $L=3$, $\lambda=10$, semilla 42).
+Arriba: pérdida total por evaluación de L-BFGS. Centro: solución predicha
+$u(t,x)$. Abajo: error absoluto. La FNN-TE (b) reproduce la solución con
+$L_2=4{,}9\times10^{-4}$; la QNN-TE (c) recupera la forma pero subestima la
+amplitud, con $L_2=1{,}8\times10^{-2}$. La tabla inferior compara estos
+errores con los valores de referencia del paper.}
+\label{fig:paper}
 \end{figure}
 
 \FloatBarrier
 
 \subsection{Resultados: valores reportados frente a valores obtenidos}
 
-La Tabla~\ref{tab:resultados} reúne las métricas de la misma corrida
+El Cuadro~\ref{tab:resultados} reúne las métricas de la misma ejecución
 ($\lambda=10$, semilla 42, 2\,400 puntos de colocación, 150 iteraciones
 L-BFGS) para cada arquitectura, junto con las cifras del paper.
 
 \begin{table}[htbp]
 \centering
 \caption{Ecuación del calor 1D: valores del paper frente a esta réplica. Todas
-las corridas de la réplica usan $\lambda=10$, semilla 42 y la misma rejilla de
+las ejecuciones de la réplica usan $\lambda=10$, semilla 42 y la misma rejilla de
 evaluación ($401\times101$); los tiempos son de pared y no son comparables
-entre dispositivos (se indica cuál se usó).}
+entre dispositivos (se indica cuál se usó). La QNN-TE usa la codificación de
+Berger et al.~\cite{berger2025_te_qpinns}.}
 \label{tab:resultados}
 \footnotesize
 \begin{tabular}{@{}lcccc@{}}
@@ -269,17 +303,16 @@ PINN clásica & 5,248$\times10^{-4}$ & 1,059$\times10^{-3}$ & 7\,851 & 71 s (GPU
 FNN-TE, $n=4$ & 6,836$\times10^{-4}$ & 1,700$\times10^{-3}$ & 236 & 986 s (GPU) \\
 FNN-TE, $n=5$ & \textbf{4,355$\times10^{-4}$} & 1,119$\times10^{-3}$ & 260 & 1\,174 s (GPU) \\
 FNN-TE, $n=6$ & 6,151$\times10^{-4}$ & 1,242$\times10^{-3}$ & 284 & 1\,381 s (GPU) \\
-QNN-TE, codificación base & 1,173 & 1,927 & 88 & 9\,688 s (CPU) \\
-QNN-TE, codificación de Berger & 5,464$\times10^{-2}$ & -- & 88 & 2\,303 s (CPU) \\
+QNN-TE, $n=4$ & 5,464$\times10^{-2}$ & -- & 88 & 2\,303 s (CPU) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Los tres modelos convergen a pérdidas de orden $10^{-5}$ excepto la QNN-TE,
-que se estanca en $\sim2$ (Figura~\ref{fig:modelos-heat}). La clásica y la
-FNN-TE quedan en el rango $4$--$7\times10^{-4}$, es decir, del mismo orden y
-mejor que las cifras del paper en ambos casos (1,99$\times$ y 1,42$\times$
-respectivamente).
+La PINN clásica y la FNN-TE quedan en el rango $4$--$7\times10^{-4}$, es
+decir, del mismo orden y mejor que las cifras del paper en ambos casos
+(1,99$\times$ y 1,42$\times$ respectivamente). La QNN-TE, ya con la
+codificación de Berger, baja a $5{,}5\times10^{-2}$ pero sigue dos órdenes por
+encima y subestima la amplitud de la solución.
 
 \subsection{Efecto del $\lambda$ en el error}
 \label{sec:lambda}
@@ -314,29 +347,36 @@ depende de un hiperparámetro que el paper omite.
 \section{Aporte propio}
 \label{sec:aporte}
 
+El aporte de este trabajo es el barrido del número de qubits. La
+Figura~\ref{fig:aporte-resumen} lo resume y muestra la mejor configuración
+que de él se desprende: el mínimo de la FNN-TE aparece en $n=5$ y la QNN-TE
+no mejora al añadir qubits.
+
 \subsection{Efecto del número de qubits en el error}
 \label{sec:qubits}
 
-Se barreró $n=2,\dots,7$ para las dos arquitecturas cuánticas con
-$\lambda=10$, $L=3$ y semilla 42 (Tabla~\ref{tab:qubits}).
+Se hizo un barrido de $n=2,\dots,7$ para las dos arquitecturas cuánticas con
+$\lambda=10$, $L=3$ y semilla 42 (Cuadro~\ref{tab:qubits}).
 
 \begin{table}[htbp]
 \centering
 \caption{Barrido de qubits ($\lambda=10$, $L=3$, semilla 42, GPU salvo donde
-se indica). $L_2$ relativo. La clásica no depende de $n$: su referencia es
-5,248$\times10^{-4}$.}
+se indica). $L_2$ y $L_\infty$ relativos. La columna \emph{Paper} da el valor
+publicado para $n=6$ (Tran et al., 2026); comparar con ella mide la mejora o la
+brecha frente al paper. La clásica no depende de $n$: 5,248$\times10^{-4}$ en
+esta réplica frente a 1,0438$\times10^{-3}$ en el paper.}
 \label{tab:qubits}
 \footnotesize
-\begin{tabular}{@{}lcccccc@{}}
+\begin{tabular}{@{}lccccccc@{}}
 \toprule
-$n$ & 2 & 3 & 4 & 5 & 6 & 7 \\
+$n$ & 2 & 3 & 4 & 5 & 6 & 7 & Paper \\
 \midrule
-FNN-TE $L_2$ & 6,161e-4 & 7,698e-4 & 6,836e-4 & \textbf{4,355e-4} & 6,151e-4 & -- \\
-FNN-TE $L_\infty$ & 1,250e-3 & 1,303e-3 & 1,700e-3 & 1,119e-3 & 1,242e-3 & -- \\
-Parámetros & 188 & 212 & 236 & 260 & 284 & 308 \\
+FNN-TE $L_2$ & 6,161e-4 & 7,698e-4 & 6,836e-4 & \textbf{4,355e-4} & 6,151e-4 & 5,535e-4 & 9,7227e-4 \\
+FNN-TE $L_\infty$ & 1,250e-3 & 1,303e-3 & 1,700e-3 & 1,119e-3 & 1,242e-3 & 1,318e-3 & 2,1647e-3 \\
+Parámetros & 188 & 212 & 236 & 260 & 284 & 308 & -- \\
 \midrule
-QNN-TE $L_2$ & 1,904e-2 & 3,837e-2 & 5,508e-2 & \textbf{1,727e-2} & 1,821e-2 & 1,941e-2 \\
-Parámetros & 44 & 66 & 88 & 110 & 132 & 154 \\
+QNN-TE $L_2$ & 1,904e-2 & 3,837e-2 & 5,508e-2 & \textbf{1,727e-2} & 1,821e-2 & 1,941e-2 & 3,3843e-3 \\
+Parámetros & 44 & 66 & 88 & 110 & 132 & 154 & -- \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -346,56 +386,34 @@ Tres observaciones:
 \begin{enumerate}
 \item \textbf{La FNN-TE no mejora de forma monótona con $n$.} El mínimo está
 en $n=5$ (4,355$\times10^{-4}$), no en $n=6$, que es el del paper
-(6,151$\times10^{-4}$). Con 5 qubits la FNN supera a la clásica por 17\%.
+(6,151$\times10^{-4}$). Con 5 qubits la FNN supera a la clásica por 17\% y mejora 2,2$\times$ el
+$L_2$ del paper (4,355e-4 frente a 9,7227e-4).
 \item \textbf{La QNN-TE es plana en $n$.} Sus cinco primeras configuraciones
 caen en $1,7$--$5,5\times10^{-2}$ sin tendencia; el séptimo qubit tampoco
-cambia el régimen (1,941$\times10^{-2}$). Añadir qubits no la rescata: su
+cambia el régimen (1,941$\times10^{-2}$); todas quedan entre 5 y 16 veces por
+encima del 3,3843$\times10^{-3}$ del paper. Añadir qubits no la rescata: su
 límite no es de capacidad.
 \item \textbf{Sí hay un límite de hardware medible.} Con $n=7$ y 2\,400
 puntos la QNN-TE agota los 8\,GB de la RTX 3070 (\texttt{CUDA out of
 memory}) en la retropropagación de segundo orden; el \emph{statevector} de 7
 qubits son 128 amplitudes (unos 2\,KB). Lo que no cabe es el grafo de
 autograd, no la simulación cuántica. Particionando el residuo
-(\texttt{--pde-chunks 8}) la corrida entra y tarda 16\,293\,s (4,5\,h).
+(\texttt{--pde-chunks 8}) la ejecución entra y tarda 16\,293\,s (4,5\,h).
 \end{enumerate}
 
-\subsection{Segundo benchmark: Fisher--KPP}
-
-\subsection{Segundo benchmark: Ornstein--Uhlenbeck y Fisher--KPP}
-
-Para comprobar que lo observado no es propio de la ecuación del calor, se
-repitieron las tres arquitecturas sobre dos EDP de difusión--reacción con
-solución exacta (apéndice~\ref{app:ou} y el caso Fisher--KPP):
-
-\begin{table}[htbp]
-\centering
-\caption{Segundo benchmark ($\lambda=10$, semilla 42, mismas condiciones).
-$L_2$ relativo contra la solución exacta.}
-\label{tab:aporte}
-\footnotesize
-\begin{tabular}{@{}lccc@{}}
-\toprule
-Problema & PINN clásica & FNN-TE ($n=4$) & Ganador \\
-\midrule
-Ornstein--Uhlenbeck & 6,342e-4 & \textbf{5,419e-4} & FNN (15\%) \\
-Fisher--KPP & \textbf{3,304e-4} & 3,518e-4 & clásica (6\%) \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-El resultado es el mismo patrón que en el calor: diferencias del 6--15\% que
-se invierten según el problema, con la FNN usando 236 parámetros frente a
-7\,851. En Fisher--KPP la FNN tiene incluso mejor residuo PDE que la clásica
-(5,45e-7 frente a 5,64e-7) y pierde solo por el término de frontera.
-
-\FloatBarrier
 
 \subsection{Mejor configuración encontrada de cada arquitectura}
 
+El barrido anterior fija el $n$ de las dos arquitecturas cuánticas en 5, no en
+el 6 del paper, y confirma que añadir qubits no rescata a la QNN-TE.
+Combinado con el barrido de $\lambda$ de la Sección~\ref{sec:lambda}, deja la
+mejor configuración encontrada de cada arquitectura en el
+Cuadro~\ref{tab:mejores}.
+
 \begin{table}[htbp]
 \centering
-\caption{Mejor corrida de cada arquitectura sobre todas las ejecutadas (96
-corridas; \texttt{metricas\_todas.csv}). Los cocientes se toman respecto de la
+\caption{Mejor ejecución de cada arquitectura sobre las 91 realizadas
+(ejecuciones; \texttt{metricas\_todas.csv}). Los cocientes se toman respecto de la
 mejor clásica.}
 \label{tab:mejores}
 \footnotesize
@@ -416,11 +434,53 @@ $L_\infty$ vs.\ mejor clásica & 1,00$\times$ & 2,11$\times$ & 55,8$\times$ \\
 \end{tabular}
 \end{table}
 
-La mejor corrida de cada arquitectura cuántica se obtuvo con $n=5$ y
+La mejor ejecución de cada arquitectura cuántica se obtuvo con $n=5$ y
 $\lambda=10$, mientras que la mejor clásica apareció a $\lambda=30$; ninguna de
 las dos coincide con la configuración del paper. La FNN-TE queda a 1,65$\times$
 del mejor error absoluto y la QNN-TE a 65$\times$, y ambas usan 30 y 71 veces
 menos parámetros que la clásica.
+
+\clearpage
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{../outputs/figuras/fig10_resumen_aporte.png}
+\caption{Resumen visual del aporte. (a)~Barrido de qubits con $\lambda=10$ y
+semilla 42: la FNN-TE (azul, eje izquierdo) tiene su mínimo en $n=5$, no en el
+$n=6$ del paper (línea discontinua), y la QNN-TE (morado, eje derecho) es
+plana. (b)~Las 91 ejecuciones de calor: $L_2$ frente a parámetros entrenables,
+con la mejor de cada arquitectura marcada con estrella. La FNN alcanza el
+orden de $10^{-4}$ con 30 veces menos parámetros que la clásica, mientras la
+QNN queda dos órdenes por encima (su punto en $L_2\approx1$ es la ejecución con
+el encoding por defecto, anterior al cambio a Berger).}
+\label{fig:aporte-resumen}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{../outputs/figuras/fig09_heat_mejores.png}
+\vspace{1mm}
+{\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & PINN clásica & FNN-TE & QNN-TE \\
+\midrule
+Paper, $L_2$ & 1,0438e-3 & 9,7227e-4 & 3,3843e-3 \\
+Mejor ejecución, $L_2$ & 2,640e-4 & 4,355e-4 & 1,727e-2 \\
+Paper, $L_\infty$ & 1,8992e-3 & 2,1647e-3 & 6,4558e-3 \\
+Mejor ejecución, $L_\infty$ & 5,313e-4 & 1,119e-3 & 2,963e-2 \\
+\bottomrule
+\end{tabular}}
+
+\caption{Mejor ejecución de cada arquitectura (Cuadro~\ref{tab:mejores}):
+clásica a $\lambda=30$, semilla 14; FNN-TE con $n=5$ y $\lambda=10$; QNN-TE
+con $n=5$ y $\lambda=10$. Es un \emph{máximo seleccionado} sobre 91 ejecuciones,
+no una ejecución representativa: sirve para ver el techo de cada arquitectura,
+no para compararlas entre sí. La tabla inferior sitúa esos errores frente a los
+de referencia del paper.}
+\label{fig:mejores}
+\end{figure}
+
+\clearpage
 
 \section{Discusión}
 \label{sec:discusion}
@@ -429,8 +489,8 @@ menos parámetros que la clásica.
 
 El punto de partida del informe es que el paper reporta la FNN-TE por delante
 de la clásica (9,7227e-4 frente a 1,0438e-3, un 7\%), mientras que nuestra
-corrida base da lo contrario (6,836e-4 frente a 5,248e-4, un 30\% peor).
-Al acumular $96$ corridas (45 de la clásica, 30 de la FNN y 8 de la QNN) en
+ejecución base da lo contrario (6,836e-4 frente a 5,248e-4, un 30\% peor).
+Al acumular $91$ ejecuciones (45 de la clásica, 38 de la FNN y 8 de la QNN) en
 \texttt{metricas\_todas.csv} el cuadro cambia, y el desacuerdo deja de ser un
 problema de implementación.
 
@@ -442,61 +502,31 @@ $7{,}70\times10^{-4}$). Es decir, cada modelo se mueve un factor de 3 a 5
 según semilla y $\lambda$, mientras que la diferencia entre modelos es de
 1,1 a 1,6. Los mejores runs absolutos son una clásica ($2{,}640\times10^{-4}$,
 $\lambda=30$, semilla 14) y una FNN ($4{,}355\times10^{-4}$, $n=5$), separados
-por 40\%: cualquiera de los dos "gana" según qué corrida se elija.
+por 40\%: cualquiera de los dos "gana" según qué ejecución se elija. La
+Figura~\ref{fig:mejores} de la Sección~\ref{sec:aporte} muestra esas tres
+ejecuciones.
 
-\paragraph{Segundo: el presupuesto de búsqueda hay que igualarlo.} Comparar
-el mejor de 45 corridas con el mejor de 30 es una comparación confundida.
-Remuestreando las corridas de cada modelo se obtiene el mejor-de-$k$ con el
-mismo $k$ (Tabla~\ref{tab:mejork}).
-
-\begin{table}[htbp]
-\centering
-\caption{Mejor-de-$k$ con el mismo número de intentos para los dos modelos
-(mediana de 4\,000 réplicas sobre las corridas de
-\texttt{metricas\_todas.csv}).}
-\label{tab:mejork}
-\footnotesize
-\begin{tabular}{@{}lcccc@{}}
-\toprule
-$k$ & clásica & FNN-TE & $P(\text{FNN}<\text{clásica})$ \\
-\midrule
-1 & 5,673e-4 & 7,698e-4 & 0,23 \\
-3 & 4,261e-4 & 6,158e-4 & 0,10 \\
-8 & 3,137e-4 & 5,535e-4 & 0,04 \\
-16 & 2,992e-4 & 4,355e-4 & 0,00 \\
-29 & 2,640e-4 & 4,355e-4 & 0,00 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Con presupuesto igualado la ventaja es de la clásica en el agregado. Pero al
-separar por $\lambda$ aparece lo importante: \textbf{a $\lambda=10$, que es el
-óptimo de ambos, empatan} (mejor-de-8: $4{,}261\times10^{-4}$ frente a
-$4{,}355\times10^{-4}$; la FNN gana el 29\% de las réplicas), mientras que
-\textbf{a $\lambda=30$ la clásica gana siempre} ($2{,}992\times10^{-4}$ frente
-a $5{,}888\times10^{-4}$, $P=0$).
-
-\paragraph{Tercero: en igualdad de condiciones el contraste es concluyente a
+\paragraph{Segundo: en igualdad de condiciones el contraste es concluyente a
 $\lambda=30$.} Con 16 pares idénticos (misma semilla, misma máquina, $n=6$,
 $\lambda=30$) la clásica gana 15 de 16, con mediana del cociente 2,08
 (IC 95\% no paramétrico $[1{,}66;\ 3{,}30]$; Wilcoxon exacto
 $p=1{,}5\times10^{-5}$), Sección~\ref{sec:significancia}. A $\lambda=10$ solo
 existen 4 pares en igualdad de condiciones, insuficientes para un test. Lo que
-sigue siendo ruido es la comparación de una sola corrida, incluida la del
+sigue siendo ruido es la comparación de una sola ejecución, incluida la del
 paper.
 
-\paragraph{Cuarto: $n$ no arregla la comparación.} Con $n=6$ (el del paper) y
+\paragraph{Tercero: $n$ no arregla la comparación.} Con $n=6$ (el del paper) y
 $\lambda=10$, la FNN dio 4,888e-4, 4,999e-4, 6,859e-4 y 8,215e-4 en cuatro
 semillas, y 6,151e-4 en GPU con la misma semilla que dio 4,888e-4 en CPU
 (26\% de diferencia por el orden de las reducciones en punto flotante y la
 trayectoria de L-BFGS). Dos de cuatro superan a la clásica, dos no: tampoco
 aquí hay ganador.
 
-\paragraph{Quinto: la QNN sí tiene un problema estructural.} A diferencia de
-la comparación anterior, aquí no hay ambigüedad: la QNN-TE queda en 1,10
-(codificación base) y en $1{,}7$--$5{,}5\times10^{-2}$ con la codificación de
-Berger, es decir 33 a 100 veces peor que la FNN, y no mejora al añadir qubits
-(Tabla~\ref{tab:qubits}). El diagnóstico es de \emph{representación} (el
+\paragraph{Cuarto: la QNN sí tiene un problema estructural.} A diferencia de
+la comparación anterior, aquí no hay ambigüedad: la primera implementación, descartada, daba 1,10;
+con la codificación de Berger la QNN-TE queda en $1{,}7$--$5{,}5\times10^{-2}$,
+es decir 33 a 100 veces peor que la FNN, y no mejora al añadir qubits
+(Cuadro~\ref{tab:qubits}). El diagnóstico es de \emph{representación} (el
 mapeo entrenable a ángulos de rotación), no de capacidad ni de optimizador: el
 cambio de codificación mejora 20$\times$ sin tocar el número de parámetros.
 
@@ -504,11 +534,11 @@ cambio de codificación mejora 20$\times$ sin tocar el número de parámetros.
 \label{sec:significancia}
 
 Para comparar las dos arquitecturas sin confundir el efecto del modelo con el
-de la semilla, la máquina o el número de corridas, se usó un diseño
+de la semilla, la máquina o el número de ejecuciones, se usó un diseño
 \textbf{pareado}: para cada semilla se corrieron los dos modelos con
 exactamente la misma configuración, en la misma máquina y con el mismo
 presupuesto de cómputo. Los datos están en \texttt{metricas\_todas.csv} y cada
-corrida se reproduce con
+ejecución se reproduce con
 
 \begin{center}
 \footnotesize
@@ -526,7 +556,7 @@ modelo).}
 \toprule
 Condición & Valor \\
 \midrule
-Máquina & \texttt{lab}: CPU, 32 hilos, \texttt{OMP\_NUM\_THREADS}=4 por corrida \\
+Máquina & \texttt{lab}: CPU, 32 hilos, \texttt{OMP\_NUM\_THREADS}=4 por ejecución \\
 Precisión & \texttt{float64} \\
 $\lambda_{\mathrm{BC}}=\lambda_{\mathrm{IC}}$ & 30 \\
 Qubits / capas (FNN-TE) & $n=6$ / $L=3$ \\
@@ -538,37 +568,18 @@ Datos & \texttt{metricas\_todas.csv}, \texttt{lab:outputs\_ruido\_lab/lam30} \\
 \end{tabular}
 \end{table}
 
-\begin{table}[htbp]
-\centering
-\caption{Los 16 pares del contraste. Cociente $=$ FNN-TE $/$ clásica; un
-cociente mayor que 1 favorece a la clásica.}
-\label{tab:pares}
-\footnotesize
-\begin{tabular}{@{}rrrr@{}}
-\toprule
-Semilla & Clásica $L_2$ & FNN-TE $L_2$ & Cociente \\
-\midrule
-0 & 5,692e-4 & 1,164e-3 & 2,04 \\
-1 & 4,802e-4 & 9,792e-4 & 2,04 \\
-2 & 6,317e-4 & 2,022e-3 & 3,20 \\
-3 & 4,777e-4 & 1,329e-3 & 2,78 \\
-4 & 5,965e-4 & 1,257e-3 & 2,11 \\
-5 & 5,645e-4 & 9,502e-4 & 1,68 \\
-6 & 5,845e-4 & 5,888e-4 & 1,01 \\
-7 & 1,047e-3 & 7,449e-4 & 0,71 \\
-8 & 6,314e-4 & 8,418e-4 & 1,33 \\
-9 & 3,070e-4 & 1,237e-3 & 4,03 \\
-10 & 4,072e-4 & 7,770e-4 & 1,91 \\
-11 & 6,059e-4 & 1,006e-3 & 1,66 \\
-12 & 3,137e-4 & 1,035e-3 & 3,30 \\
-13 & 2,992e-4 & 8,228e-4 & 2,75 \\
-14 & 2,640e-4 & 8,911e-4 & 3,38 \\
-15 & 5,664e-4 & 2,812e-3 & 4,96 \\
-\bottomrule
-\end{tabular}
-\end{table}
 
 \textbf{Resultados (estadística exacta, sin remuestreo):}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{../outputs/figuras/fig07_pares_heat_lambda30.png}
+\caption{Los 16 pares del contraste en ejes logarítmicos: cada
+punto es una semilla con los dos modelos en condiciones idénticas. Quince de
+los dieciséis puntos caen por encima de la diagonal, es decir, con menor error
+en la clásica. La diagonal marca el empate.}
+\label{fig:pares}
+\end{figure}
 
 \begin{itemize}
 \item La clásica obtiene menor error en \textbf{15 de los 16 pares}.
@@ -589,27 +600,41 @@ aproximadamente el doble de precisa que la FNN-TE.
 $\lambda=10$ solo hay \textbf{4 pares} en igualdad de condiciones (los
 locales), insuficiente para un test: con $n=4$ el $p$ mínimo alcanzable por un
 test de signos es $0{,}0625$, así que \emph{no} se reporta un contraste a ese
-$\lambda$; el grid de \texttt{lab} a $\lambda=10$ quedó incompleto. (iii) El
+$\lambda$. (iii) El
 contraste mide una configuración concreta, no toda la familia de
-hiperparámetros; para eso está el análisis de mejor-de-$k$ de la
+hiperparámetros; la dispersión entre ejecuciones se discute en la
 Sección~\ref{sec:discusion}.
 
 \subsection{Límites del simulador, del optimizador y del circuito}
 
 \begin{itemize}
 \item \textbf{Simulador.} Todo corre en CPU/GPU con \texttt{default.qubit} en
-\texttt{float64} y expectativas analíticas. El coste crece $\sim$1,25$\times$
-por qubit añadido. Con $n=7$ y 2\,400 puntos de colocación la retropropagación
-de segundo orden agota los 8\,GB de la RTX 3070; el \emph{statevector} de 7
-qubits son 128 amplitudes, así que el límite es el grafo de autograd, no la
-memoria cuántica. Particionar el residuo lo resuelve a cambio de 4,5\,h por
-corrida.
+\texttt{float64} y expectativas analíticas. El coste tiene dos componentes que
+escalan distinto. En \textbf{tiempo}, lo que se duplica por qubit es el estado
+que atraviesa cada compuerta; medido como tiempo de pared por evaluación de
+L-BFGS en la FNN-TE (GPU, misma configuración), pasó de 0,155\,s con $n=2$ a
+0,487\,s con $n=7$ ---cocientes sucesivos 1,41, 1,31, 1,19, 1,19 y 1,19, media
+geométrica $\approx1{,}25$---. El tiempo total de una ejecución creció solo
+$3\times$ (547\,s a 1\,645\,s) porque el número de evaluaciones bajó de 3\,523
+a 3\,377. La QNN-TE sigue la misma tendencia hasta $n=6$ (1,20--1,48$\times$
+por qubit); el salto a 7,2$\times$ en $n=7$ es el coste de particionar el
+residuo, no del circuito. En \textbf{memoria}, el \emph{statevector} son $2^n$
+amplitudes complejas de 16 bytes: 256\,B con $n=4$ y 2\,KB con $n=7$, de modo
+que \textbf{se duplica por qubit}. El grafo de autograd guarda estados
+intermedios por compuerta; su tamaño lleva el mismo factor $2^n$ por qubit
+(multiplicado por el número de compuertas, que crece con $n$):
+con $n=7$ y 2\,400 puntos de colocación agota los 8\,GB de la RTX 3070 (con
+$n=6$ entra). Lo que no cabe es ese grafo, no el \emph{statevector}, que ocupa
+2\,KB. Particionar el residuo (\texttt{--pde-chunks 8}) lo resuelve a cambio
+de 4,5\,h por ejecución.
 \item \textbf{Optimizador.} L-BFGS con \texttt{strong\_wolfe} y 150
 iteraciones es el protocolo del paper, pero es un optimizador determinista y
 sensible a la trayectoria: el mismo código, la misma semilla y la misma
-configuración dan $L_2$ distintos en CPU y GPU (26\%), y cambiar el número de
-hilos movió el error un 16\% en pruebas previas. Esa sensibilidad es parte
-del objeto de estudio, no un defecto de la implementación.
+configuración dan $L_2$ distintos en CPU y GPU (26\%), y con 3 hilos en vez
+de 8 la misma semilla pasó de $5{,}248\times10^{-4}$ a
+$1{,}638\times10^{-3}$ ($3{,}1\times$ peor). Esa sensibilidad es parte del
+objeto de estudio, no un defecto de la implementación: por eso las ejecuciones
+con contención de CPU se excluyen de los contrastes.
 \item \textbf{Puntos de colocación.} Se usaron 2\,400 en lugar de los 125\,000
 del caso 2D del paper; en 1D el paper no los reporta. Elevarlos a 50\,000
 mejora el error solo 1,8$\times$ a 20$\times$ el costo.
@@ -628,7 +653,7 @@ $\bigotimes_k Z_k$, L-BFGS con \texttt{strong\_wolfe} y 150 iteraciones: todo
 coincide con la Figura~2 y la Sección~II-C del paper, verificado compuerta por
 compuerta.
 \item \textbf{Con la configuración del paper el resultado del paper se
-reproduce.} La corrida más cercana a su protocolo ($n=6$, $L=3$, semilla 42,
+reproduce.} La ejecución más cercana a su protocolo ($n=6$, $L=3$, semilla 42,
 $\lambda=10$) da 4,888$\times10^{-4}$ frente a 5,248$\times10^{-4}$ de la
 clásica: la FNN gana 6,9\,\% en $L_2$, con un cociente de 0,9314 frente al
 0,9315 del paper.
@@ -654,14 +679,9 @@ $n=7$ que proviene del autograd de segundo orden, no del simulador cuántico.
 
 \end{enumerate}
 
-\appendix
-\section{Caso complementario: Ornstein--Uhlenbeck (Fokker--Planck con deriva lineal)}
-\label{app:ou}
-
 \newpage
 % Citar \cite{tran2026_te_qpinns} en el texto permite quitar esta línea.
 \nocite{tran2026_te_qpinns}
 \printbibliography
-
 
 \end{document}
