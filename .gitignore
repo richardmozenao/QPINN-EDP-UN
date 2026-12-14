@@ -53,3 +53,5 @@ venv/
 /references
 /PROCEDENCIA.md
 
+# Manifiestos de procedencia generados
+**/procedencia.csv
