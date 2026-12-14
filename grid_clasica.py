@@ -1,79 +1,102 @@
-"""Grid de la clásica: 4 lambda x 9 semillas = 36 configuraciones.
+"""Grid de la clásica: lambda x semilla, para igualar el presupuesto de búsqueda.
 
-Objetivo: igualar (y superar) el presupuesto de búsqueda de la FNN, que tiene
-20 corridas repartidas en n x lambda x semilla x device. Así el "mejor de k"
-de la clásica no queda en desventaja por haber probado menos.
+La clásica no tiene dimensión de qubits, así que sus ejes son lambda y semilla,
+los mismos que comparte con la FNN-TE. Reanudable: salta los trabajos cuyo
+metrics.json ya existe.
 
-La clásica no tiene dimensión de qubits, así que sus ejes son lambda, semilla
-y (opcionalmente) nº de puntos de colocación; aquí se usan lambda y semilla,
-que son los mismos ejes que comparte con la FNN.
-
-Reanudable: salta los jobs cuyo metrics.json ya existe.
+Uso:
+    python grid_clasica.py --workers 2 --threads 3
+    python grid_clasica.py --lams 10,30 --seeds 0-3 --device cpu
 """
+from __future__ import annotations
+
+import argparse
 import json
 import os
 import subprocess
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
+from pathlib import Path
 
-REPO = os.path.expanduser("~/Work/QPINN-EDP-UN")
-BASE = "outputs_grid_clasica"
-SEEDS = [0, 1, 2, 3, 7, 42, 53, 99, 123]
-LAMS = [10, 30, 100, 300]
-WORKERS = 2      # el FNN de n=6 sigue usando 5 hilos
-THREADS = 3
-
-os.chdir(REPO)
-T0 = time.time()
+REPO = Path(__file__).resolve().parent
 
 
-def log(msg):
-    line = f"[{datetime.now():%H:%M:%S}] {msg}"
-    print(line, flush=True)
-    with open(os.path.expanduser("~/grid_clasica.log"), "a") as f:
-        f.write(line + "\n")
+def lista(texto: str) -> list[int]:
+    if "-" in texto:
+        a, b = texto.split("-", 1)
+        return list(range(int(a), int(b) + 1))
+    return [int(x) for x in texto.split(",") if x.strip()]
 
 
-def run_one(job):
-    lam, seed = job
-    outdir = os.path.join(BASE, f"lam{lam}")
-    mp = os.path.join(outdir, f"classical_lam{lam}_seed{seed}_metrics.json")
-    if os.path.exists(mp):
-        return f"SKIP {lam}/{seed}"
-    os.makedirs(outdir, exist_ok=True)
-    env = dict(os.environ, OMP_NUM_THREADS=str(THREADS),
-               MKL_NUM_THREADS=str(THREADS))
-    cmd = [".venv/bin/python", "train.py", "--model", "classical",
-           "--lam", str(lam), "--seed", str(seed),
-           "--tag-suffix", f"_lam{lam}",
-           "--outdir", outdir]
-    log(f"run classical lam={lam} seed={seed}")
-    try:
-        r = subprocess.run(cmd, env=env, timeout=3600,
-                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                           text=True)
-        if os.path.exists(mp):
-            with open(mp) as f:
-                m = json.load(f)
-            log(f"listo lam={lam} seed={seed} l2={m['l2_rel']:.4e} "
-                f"linf={m['l_inf']:.4e}")
+def parse_args(argv=None):
+    p = argparse.ArgumentParser(description="Grid de la PINN clásica")
+    p.add_argument("--base", default="outputs_grid_clasica")
+    p.add_argument("--lams", default="10,30,100,300")
+    p.add_argument("--seeds", default="0,1,2,3,7,42,53,99,123")
+    p.add_argument("--workers", type=int, default=2)
+    p.add_argument("--threads", type=int, default=3)
+    p.add_argument("--device", default="cpu")
+    p.add_argument("--log", default=None)
+    return p.parse_args(argv)
+
+
+def main(argv=None) -> int:
+    args = parse_args(argv)
+    base = Path(args.base)
+    if not base.is_absolute():
+        base = REPO / base
+    base.mkdir(parents=True, exist_ok=True)
+    log_path = Path(args.log) if args.log else base / "grid.log"
+    lams = lista(args.lams)
+    seeds = lista(args.seeds)
+    t0 = time.time()
+
+    def log(msg: str) -> None:
+        linea = f"[{datetime.now():%H:%M:%S}] {msg}"
+        print(linea, flush=True)
+        with open(log_path, "a") as fh:
+            fh.write(linea + "\n")
+
+    def run_one(job):
+        lam, seed = job
+        outdir = base / f"lam{lam}"
+        met = outdir / f"classical_lam{lam}_seed{seed}_metrics.json"
+        if met.exists():
+            return f"SKIP {lam}/{seed}"
+        outdir.mkdir(parents=True, exist_ok=True)
+        env = dict(os.environ, OMP_NUM_THREADS=str(args.threads),
+                   MKL_NUM_THREADS=str(args.threads))
+        cmd = [sys.executable, "train.py", "--model", "classical",
+               "--lam", str(lam), "--seed", str(seed),
+               "--tag-suffix", f"_lam{lam}", "--device", args.device,
+               "--outdir", str(outdir)]
+        log(f"run classical lam={lam} seed={seed}")
+        try:
+            r = subprocess.run(cmd, env=env, cwd=REPO, timeout=3600,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                               text=True)
+        except subprocess.TimeoutExpired:
+            log(f"TIMEOUT lam={lam} seed={seed}")
+            return f"FALLO {lam}/{seed}"
+        if met.exists():
+            m = json.loads(met.read_text())
+            log(f"listo lam={lam} seed={seed} L2={m['l2_rel']:.4e}")
             return f"OK {lam}/{seed}"
-        log(f"FALLO rc={r.returncode} lam={lam} seed={seed}")
-    except subprocess.TimeoutExpired:
-        log(f"TIMEOUT lam={lam} seed={seed}")
-    return f"FALLO {lam}/{seed}"
+        log(f"FALLO lam={lam} seed={seed} código {r.returncode}")
+        return f"FALLO {lam}/{seed}"
 
-
-def main():
-    jobs = [(lam, s) for lam in LAMS for s in SEEDS]
-    log(f"grid_clasica INICIO: {len(jobs)} configs (lams={LAMS}, "
-        f"{len(SEEDS)} semillas), {WORKERS} workers x {THREADS} hilos")
-    with ThreadPoolExecutor(max_workers=WORKERS) as ex:
-        for _ in as_completed([ex.submit(run_one, j) for j in jobs]):
-            pass
-    log(f"grid_clasica FIN ({(time.time()-T0)/60:.1f} min)")
+    jobs = [(lam, s) for lam in lams for s in seeds]
+    log(f"INICIO {len(jobs)} configuraciones, {args.workers} procesos x "
+        f"{args.threads} hilos")
+    with ThreadPoolExecutor(max_workers=args.workers) as ex:
+        futuros = [ex.submit(run_one, j) for j in jobs]
+        for f in as_completed(futuros):
+            f.result()
+    log(f"FIN ({((time.time() - t0) / 60):.1f} min)")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

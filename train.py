@@ -331,6 +331,8 @@ def main(argv=None):
         "x_range": list(x_range), "t_range": list(t_range),
         "n_qubits": args.n_qubits if args.model in QUANTUM_MODELS else None,
         "n_layers": args.layers if args.model in QUANTUM_MODELS else None,
+        # La codificación cambia la inferencia aunque el state_dict encaje.
+        "encoding": getattr(model, "encoding", None),
         "n_interior": args.n_interior, "n_boundary": args.n_boundary,
         "n_initial": args.n_initial, "n_collocation_total": n_total,
         "n_eval_grid": args.nx_eval * args.nt_eval,

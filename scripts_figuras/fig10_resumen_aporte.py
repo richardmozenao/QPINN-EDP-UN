@@ -10,6 +10,7 @@ Lee metricas_todas.csv. Uso:
 """
 from __future__ import annotations
 
+import argparse
 import csv
 from pathlib import Path
 
@@ -48,8 +49,8 @@ plt.rcParams.update({
 })
 
 
-def leer_csv() -> list[dict]:
-    with CSV.open() as fh:
+def leer_csv(ruta: Path) -> list[dict]:
+    with ruta.open() as fh:
         return list(csv.DictReader(fh))
 
 
@@ -74,7 +75,13 @@ def barrido(rows: list[dict]) -> dict[str, dict[int, dict]]:
 
 
 def main() -> None:
-    rows = leer_csv()
+    global OUT
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--csv", default=str(CSV))
+    ap.add_argument("--outdir", default=str(OUT))
+    args = ap.parse_args()
+    OUT = Path(args.outdir)
+    rows = leer_csv(Path(args.csv))
     sw = barrido(rows)
 
     fig, (ax_a, ax_c) = plt.subplots(
@@ -188,7 +195,11 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     destino = OUT / "fig10_resumen_aporte.png"
     fig.savefig(destino, dpi=220)
-    print(f"  -> {destino.relative_to(REPO)}")
+    try:
+        etiqueta = destino.relative_to(REPO)
+    except ValueError:
+        etiqueta = destino
+    print(f"  -> {etiqueta}")
     print("  barrido FNN:", {n: f"{v:.3e}" for n, v in zip(ns_f, y_f)})
     print("  barrido QNN:", {n: f"{v:.3e}" for n, v in zip(ns_q, y_q)})
     print("  mejores:", {k: f"{float(v['l2_rel']):.3e} @{v['n_params']}"

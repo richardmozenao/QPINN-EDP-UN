@@ -33,7 +33,10 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--titulo", default="")
     ap.add_argument("--salida", required=True)
+    ap.add_argument("--outdir", default=str(common.OUTDIR),
+                    help="directorio de salida del PNG")
     args = ap.parse_args()
+    common.OUTDIR = Path(args.outdir)
 
     stage = Path(args.stage).resolve()
     common.artifact_dir = lambda problem: stage  # type: ignore[assignment]
@@ -79,7 +82,11 @@ def main() -> None:
     common.OUTDIR.mkdir(parents=True, exist_ok=True)
     destino = common.OUTDIR / args.salida
     fig.savefig(destino, dpi=150, bbox_inches="tight")
-    print(f"  -> {destino.relative_to(common.REPO)}")
+    try:
+        destino = destino.relative_to(common.REPO)
+    except ValueError:
+        pass
+    print(f"  -> {destino}")
 
 
 if __name__ == "__main__":

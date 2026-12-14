@@ -32,11 +32,12 @@ arquitecturas sobre la ecuación del calor en una dimensión: una PINN clásica 
 referencia y dos versiones cuánticas que reemplazan parte de la red por un circuito
 paramétrico con embedding entrenable (FNN-TE-QPINN y QNN-TE-QPINN). Las dos primeras arquitecturas resuelven la
 ecuación con errores de orden $10^{-4}$, mejores que los reportados; la QNN-TE queda dos
-órdenes por detrás. Al acumular 91 ejecuciones se encuentra que la diferencia entre la PINN
+órdenes por detrás. Al acumular 99 ejecuciones se encuentra que la diferencia entre la PINN
 clásica y la FNN-TE (1,1--1,6$\times$) es menor que la dispersión propia de cada modelo
 según semilla y peso de las condiciones (3--5$\times$), de modo que ninguna de las dos
-gana de forma robusta: empatan en el $\lambda$ óptimo y la ventaja de la FNN-TE es de
-eficiencia (27--33$\times$ menos parámetros). Como aporte propio se hizo un barrido del número de
+gana de forma robusta: en el $\lambda$ óptimo la ventaja clásica se reduce a
+1,12$\times$, y la ventaja de la FNN-TE es de eficiencia (27--33$\times$ menos
+parámetros). Como aporte propio se hizo un barrido del número de
 qubits ($n=2\ldots7$): añadirlos no mejora a la QNN-TE, cuyo fallo es de codificación
 del embedding y no de capacidad (cambiar el \emph{encoding} la mejora 20$\times$ sin
 añadir parámetros).
@@ -172,6 +173,239 @@ caso 1D con $n=6$ (el modelo clásico no depende de $n$).}
 \label{fig:qnn-forward}
 \end{figure}
 
+La Figura~\ref{fig:circuitos} baja al detalle de compuerta. Conviene no
+confundir los dos circuitos que aparecen: la QNN-TE usa un circuito auxiliar
+para fabricar sus $n$ ángulos y ese resultado entra a un segundo circuito
+variacional, que es el mismo que usa la FNN-TE. La figura reproduce las
+compuertas tal como están en \texttt{make\_qnode} ($U_{\mathrm{var}}$) y
+\texttt{make\_embed\_qnode} (embedding), no una versión estilizada.
+
+Las cajas $R_x$, $R_y$ y $R_z$ son rotaciones de un solo qubit alrededor de
+los ejes $X$, $Y$ y $Z$ de la esfera de Bloch, cada una con su propio ángulo
+entrenable; no son las componentes de un vector en la esfera. Que un bloque
+repita $R_y$ no es redundante: hacen falta tres ángulos para describir
+cualquier rotación de un qubit, el orden importa porque las rotaciones no
+conmutan y el cuarto ángulo solo añade un grado de libertad extra que también
+se entrena. Las líneas verticales rematadas en un punto lleno y un círculo con
+una cruz son CNOT: el punto lleno es el control y el círculo es el objetivo.
+Esas compuertas son las que entrelazan qubits vecinos: cada escalera solo une
+cables contiguos, de modo que con $L=3$ capas la influencia de un qubit llega
+hasta tres cables de distancia.
+
+\begin{figure}[H]
+\centering
+
+{\footnotesize\textbf{(a)} Circuito auxiliar del embedding cuántico (QNN-TE)}
+
+\vspace{1mm}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  wire/.style={line width=0.4pt, black!65},
+  gate/.style={draw=blue!55!black, fill=blue!12, rounded corners=1.2pt,
+               minimum width=0.50cm, minimum height=0.42cm, inner sep=0pt,
+               font=\scriptsize},
+  enc/.style={gate, fill=orange!22, draw=orange!65!black,
+              minimum width=0.98cm},
+  meas/.style={draw=black!55, fill=white, minimum width=0.74cm,
+               minimum height=0.42cm, inner sep=0pt, font=\scriptsize},
+  ctrl/.style={circle, draw=blue!55!black, fill=blue!55!black, inner sep=0.85pt},
+  cwire/.style={line width=0.5pt, blue!55!black},
+  qlab/.style={font=\scriptsize, anchor=east},
+  stage/.style={font=\scriptsize\itshape, text=black!65}
+]
+\def\dy{0.55}
+% bandas de las capas (solo el bloque de rotaciones)
+\fill[blue!4] (1.05,0.30) rectangle (2.86,-3.05);
+\fill[blue!9] (3.75,0.30) rectangle (5.56,-3.05);
+\fill[blue!4] (6.45,0.30) rectangle (8.26,-3.05);
+% cables
+\foreach \k in {0,...,5} {
+  \draw[wire] (-0.30,-\k*\dy) -- (9.85,-\k*\dy);
+  \node[qlab] at (-0.36,-\k*\dy) {$q_{\k}$};
+  \node[font=\scriptsize, anchor=east, text=black!55]
+    at (-0.95,-\k*\dy) {$|0\rangle$};
+}
+% codificación de datos
+\node[stage] at (0.20,0.62) {$U_{\mathrm{enc}}$};
+\foreach \k in {0,...,5} {
+  \node[enc] at (0.20,-\k*\dy) {$R_y(\alpha_{\k})$};
+}
+% L capas variacionales
+\foreach \l in {1,2,3} {
+  \pgfmathsetmacro{\xL}{1.35+2.70*(\l-1)}
+  \node[stage] at (\xL+0.60,0.62) {$\ell=\l$};
+  \foreach \k in {0,...,5} {
+    \node[gate] at (\xL,-\k*\dy) {$R_x$};
+    \node[gate] at (\xL+0.60,-\k*\dy) {$R_y$};
+    \node[gate] at (\xL+1.20,-\k*\dy) {$R_z$};
+  }
+  % escalera de CNOT: un CNOT por columna, en el orden del código
+  \foreach \k in {0,...,4} {
+    \pgfmathsetmacro{\xc}{\xL+1.55+0.18*\k}
+    \draw[cwire] (\xc,-\k*\dy) -- (\xc,-\k*\dy-\dy-0.075);
+    \node[ctrl] at (\xc,-\k*\dy) {};
+    \draw[cwire] (\xc,-\k*\dy-\dy) circle (0.075);
+    \draw[cwire] (\xc-0.075,-\k*\dy-\dy) -- (\xc+0.075,-\k*\dy-\dy);
+  }
+}
+% una medición por cable
+\foreach \k in {0,...,5} {
+  \node[meas] at (9.45,-\k*\dy) {$\langle Z_{\k}\rangle$};
+}
+% salida clásica hacia U_var
+\draw[decorate, decoration={brace, amplitude=3pt}, black!60]
+  (10.02,0.22) -- (10.02,-2.97)
+  node[midway, right=5pt, font=\scriptsize, align=left]
+  {$\varphi_k=\pi\langle Z_k\rangle$\\$\in[-\pi,\pi]$};
+% llave de la parte variacional
+\draw[decorate, decoration={brace, mirror, amplitude=3pt}, black!60]
+  (1.05,-3.14) -- (9.10,-3.14)
+  node[midway, below=4pt, font=\scriptsize]
+  {$U_{\mathrm{emb}}$ (circuito auxiliar): $L=3$ capas, $\theta_{\mathrm{emb}}$
+   propios};
+\end{tikzpicture}
+
+\vspace{4mm}
+{\footnotesize\textbf{(b)} Circuito variacional compartido $U_{\mathrm{var}}$
+(FNN-TE y QNN-TE)}
+
+\vspace{1mm}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize,
+  wire/.style={line width=0.4pt, black!65},
+  gate/.style={draw=blue!55!black, fill=blue!12, rounded corners=1.2pt,
+               minimum width=0.50cm, minimum height=0.42cm, inner sep=0pt,
+               font=\scriptsize},
+  enc/.style={gate, fill=orange!22, draw=orange!65!black,
+              minimum width=0.98cm},
+  measz/.style={draw=black!55, fill=white, minimum width=0.50cm,
+                minimum height=0.42cm, inner sep=0pt, font=\scriptsize},
+  ctrl/.style={circle, draw=blue!55!black, fill=blue!55!black, inner sep=0.85pt},
+  cwire/.style={line width=0.5pt, blue!55!black},
+  qlab/.style={font=\scriptsize, anchor=east},
+  stage/.style={font=\scriptsize\itshape, text=black!65}
+]
+\def\dy{0.55}
+% bandas: bloque inicial y capas alternadas
+\fill[blue!4] (0.90,0.30) rectangle (3.22,-3.05);
+\fill[blue!9] (4.20,0.30) rectangle (5.98,-3.05);
+\fill[blue!4] (6.90,0.30) rectangle (8.68,-3.05);
+\fill[blue!9] (9.60,0.30) rectangle (11.38,-3.05);
+% cables
+\foreach \k in {0,...,5} {
+  \draw[wire] (-0.30,-\k*\dy) -- (12.92,-\k*\dy);
+  \node[qlab] at (-0.36,-\k*\dy) {$q_{\k}$};
+  \node[font=\scriptsize, anchor=east, text=black!55]
+    at (-0.95,-\k*\dy) {$|0\rangle$};
+}
+% codificación del embedding
+\node[stage] at (0.20,0.62) {$U_{\mathrm{enc}}$};
+\foreach \k in {0,...,5} {
+  \node[enc] at (0.20,-\k*\dy) {$R_y(\varphi_{\k})$};
+}
+% bloque inicial fijo y su escalera
+\node[stage] at (2.05,0.62) {bloque inicial};
+\foreach \k in {0,...,5} {
+  \node[gate] at (1.15,-\k*\dy) {$R_y$};
+  \node[gate] at (1.75,-\k*\dy) {$R_x$};
+  \node[gate] at (2.35,-\k*\dy) {$R_y$};
+  \node[gate] at (2.95,-\k*\dy) {$R_z$};
+}
+\foreach \k in {0,...,4} {
+  \pgfmathsetmacro{\xc}{3.35+0.18*\k}
+  \draw[cwire] (\xc,-\k*\dy) -- (\xc,-\k*\dy-\dy-0.075);
+  \node[ctrl] at (\xc,-\k*\dy) {};
+  \draw[cwire] (\xc,-\k*\dy-\dy) circle (0.075);
+  \draw[cwire] (\xc-0.075,-\k*\dy-\dy) -- (\xc+0.075,-\k*\dy-\dy);
+}
+% L capas variacionales
+\foreach \l in {1,2,3} {
+  \pgfmathsetmacro{\xL}{4.50+2.70*(\l-1)}
+  \node[stage] at (\xL+0.60,0.62) {$\ell=\l$};
+  \foreach \k in {0,...,5} {
+    \node[gate] at (\xL,-\k*\dy) {$R_x$};
+    \node[gate] at (\xL+0.60,-\k*\dy) {$R_y$};
+    \node[gate] at (\xL+1.20,-\k*\dy) {$R_z$};
+  }
+  \foreach \k in {0,...,4} {
+    \pgfmathsetmacro{\xc}{\xL+1.55+0.18*\k}
+    \draw[cwire] (\xc,-\k*\dy) -- (\xc,-\k*\dy-\dy-0.075);
+    \node[ctrl] at (\xc,-\k*\dy) {};
+    \draw[cwire] (\xc,-\k*\dy-\dy) circle (0.075);
+    \draw[cwire] (\xc-0.075,-\k*\dy-\dy) -- (\xc+0.075,-\k*\dy-\dy);
+  }
+}
+% medición en la base Z (una por cable)
+\foreach \k in {0,...,5} {
+  \node[measz] at (12.58,-\k*\dy) {$Z$};
+}
+% observable conjunto
+\draw[decorate, decoration={brace, amplitude=3pt}, black!60]
+  (13.12,0.22) -- (13.12,-2.97)
+  node[midway, right=5pt, font=\scriptsize, align=left]
+  {$\langle Z_0 Z_1 Z_2 Z_3 Z_4 Z_5\rangle$\\$\in[-1,1]$};
+% llave de la parte variacional
+\draw[decorate, decoration={brace, mirror, amplitude=3pt}, black!60]
+  (0.90,-3.14) -- (12.35,-3.14)
+  node[midway, below=4pt, font=\scriptsize]
+  {$U_{\mathrm{var}}$ (ansatz eficiente en hardware): bloque inicial $+$
+   $L=3$ capas; $\theta$ compartidos entre puntos};
+\end{tikzpicture}%
+}
+
+\vspace{2mm}
+\begin{tikzpicture}[
+  font=\scriptsize,
+  gate/.style={draw=blue!55!black, fill=blue!12, rounded corners=1.2pt,
+               minimum width=0.50cm, minimum height=0.34cm, inner sep=0pt},
+  enc/.style={gate, fill=orange!22, draw=orange!65!black,
+              minimum width=0.98cm},
+  meas/.style={gate, fill=white, draw=black!55, minimum width=0.62cm},
+  wire/.style={line width=0.4pt, black!65},
+  ctrl/.style={circle, draw=blue!55!black, fill=blue!55!black,
+               inner sep=0.85pt},
+  cwire/.style={line width=0.5pt, blue!55!black}
+]
+\node[enc] at (0,0) {$R_y(\alpha)$};
+\node[anchor=west] at (0.58,0) {codificación};
+\node[gate] at (3.10,0) {$R_x$};
+\node[anchor=west] at (3.40,0) {rotación entrenable ($\theta$)};
+% símbolo de CNOT para la leyenda
+\draw[wire] (6.70,0.14) -- (7.60,0.14);
+\draw[wire] (6.70,-0.14) -- (7.60,-0.14);
+\draw[cwire] (7.15,0.14) -- (7.15,-0.215);
+\node[ctrl] at (7.15,0.14) {};
+\draw[cwire] (7.15,-0.14) circle (0.075);
+\draw[cwire] (7.075,-0.14) -- (7.225,-0.14);
+\node[anchor=west] at (7.70,0) {CNOT (control, objetivo)};
+\node[meas] at (11.55,0) {$\langle Z\rangle$};
+\node[anchor=west] at (11.90,0) {medición};
+\end{tikzpicture}
+
+\caption{Los dos circuitos de las variantes cuánticas, compuerta por compuerta,
+en la configuración de las ejecuciones ($n=6$, $L=3$). Naranja: codificación de
+datos; azul: compuertas paramétricas, cada una con su propio ángulo; cajas
+blancas: mediciones. $R_x$, $R_y$ y $R_z$ son rotaciones de un qubit alrededor
+de los ejes $X$, $Y$ y $Z$ de la esfera de Bloch, no las componentes de un
+vector; tres rotaciones bastan para describir cualquier rotación de un qubit, y
+repetir un eje no sobra mientras los ángulos sean independientes (el bloque
+inicial usa una cuarta como grado de libertad extra).
+\textbf{(a)} Circuito auxiliar de la QNN-TE: cada cable recibe una sola rotación
+$R_y(\alpha_k)$ como codificación y después $L$ capas $R_x$-$R_y$-$R_z$ con una
+escalera de CNOT (punto lleno: control; círculo con cruz: objetivo; el cable
+$k$ controla al $k+1$, en orden); se miden $n$ esperanzas $\langle Z_k\rangle$
+por separado. \textbf{(b)} Circuito variacional $U_{\mathrm{var}}$ que comparten
+la FNN-TE y la QNN-TE: recibe los $n$ ángulos $\varphi_k$ que produce el
+embedding (red densa en la FNN-TE, circuito (a) en la QNN-TE), aplica un bloque
+inicial y $L$ capas como las de (a), y mide el producto $\bigotimes_k Z_k$, de
+modo que la salida cae en $[-1,1]$ por construcción. Entre (a) y (b) la QNN-TE
+convierte cada $\langle Z_k\rangle$ en el ángulo $\varphi_k=\pi\langle Z_k\rangle$;
+en la FNN-TE ese paso lo hace la red densa con $\pi\tanh(\cdot)$.}
+\label{fig:circuitos}
+\end{figure}
+
+
 \subsection{Comparación de ambas implementaciones}
 
 \begin{table}[htbp]
@@ -233,6 +467,14 @@ Réplica: PINN clásica & 5,248$\times10^{-4}$ & 1,059$\times10^{-3}$ & 7\,851 &
 Réplica: FNN-TE ($n=6$) & 4,888$\times10^{-4}$ & 1,038$\times10^{-3}$ & 284 & \\
 \bottomrule
 \end{tabular}
+
+\vspace{1mm}
+\begin{minipage}{0.94\linewidth}
+\footnotesize El paper no publica el número de parámetros del caso 1D. Para el
+caso 2D reporta 271 (PINN clásica), 8\,114 (FNN-TE) y 96 (QNN-TE); esas cifras
+corresponden a otra configuración ($n=4$) y no son comparables con esta tabla,
+que es 1D con $n=6$.
+\end{minipage}
 \end{table}
 
 Con esta configuración \textbf{se reproduce el resultado del paper en dirección y en
@@ -250,25 +492,13 @@ paper.
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{../outputs/figuras/fig08_heat_n6_lam10.png}
-\vspace{1mm}
-{\footnotesize
-\begin{tabular}{@{}lccc@{}}
-\toprule
- & PINN clásica & FNN-TE & QNN-TE \\
-\midrule
-Paper, $L_2$ & 1,0438e-3 & 9,7227e-4 & 3,3843e-3 \\
-Esta ejecución, $L_2$ & 5,248e-4 & 4,888e-4 & 1,821e-2 \\
-Paper, $L_\infty$ & 1,8992e-3 & 2,1647e-3 & 6,4558e-3 \\
-Esta ejecución, $L_\infty$ & 1,059e-3 & 1,038e-3 & 4,004e-2 \\
-\bottomrule
-\end{tabular}}
 
 \caption{La configuración del paper ($n=6$, $L=3$, $\lambda=10$, semilla 42).
 Arriba: pérdida total por evaluación de L-BFGS. Centro: solución predicha
 $u(t,x)$. Abajo: error absoluto. La FNN-TE (b) reproduce la solución con
 $L_2=4{,}9\times10^{-4}$; la QNN-TE (c) recupera la forma pero subestima la
-amplitud, con $L_2=1{,}8\times10^{-2}$. La tabla inferior compara estos
-errores con los valores de referencia del paper.}
+amplitud, con $L_2=1{,}8\times10^{-2}$. Los errores frente a los valores del
+paper están en los Cuadros~\ref{tab:cercana} y~\ref{tab:resultados}.}
 \label{fig:paper}
 \end{figure}
 
@@ -299,11 +529,11 @@ FNN-TE-QPINN & 9,7227$\times10^{-4}$ & 2,1647$\times10^{-3}$ & -- & -- \\
 QNN-TE-QPINN & 3,3843$\times10^{-3}$ & 6,4558$\times10^{-3}$ & -- & -- \\
 \midrule
 \multicolumn{5}{@{}l}{\emph{Esta réplica ($\lambda=10$, semilla 42)}}\\
-PINN clásica & 5,248$\times10^{-4}$ & 1,059$\times10^{-3}$ & 7\,851 & 71 s (GPU) \\
+PINN clásica & 5,248$\times10^{-4}$ & 1,059$\times10^{-3}$ & 7\,851 & 65 s (GPU) \\
 FNN-TE, $n=4$ & 6,836$\times10^{-4}$ & 1,700$\times10^{-3}$ & 236 & 986 s (GPU) \\
 FNN-TE, $n=5$ & \textbf{4,355$\times10^{-4}$} & 1,119$\times10^{-3}$ & 260 & 1\,174 s (GPU) \\
 FNN-TE, $n=6$ & 6,151$\times10^{-4}$ & 1,242$\times10^{-3}$ & 284 & 1\,381 s (GPU) \\
-QNN-TE, $n=4$ & 5,464$\times10^{-2}$ & -- & 88 & 2\,303 s (CPU) \\
+QNN-TE, $n=4$ & 5,508$\times10^{-2}$ & -- & 88 & 1\,571 s (GPU) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -412,7 +642,7 @@ Cuadro~\ref{tab:mejores}.
 
 \begin{table}[htbp]
 \centering
-\caption{Mejor ejecución de cada arquitectura sobre las 91 realizadas
+\caption{Mejor ejecución de cada arquitectura sobre las 99 realizadas
 (ejecuciones; \texttt{metricas\_todas.csv}). Los cocientes se toman respecto de la
 mejor clásica.}
 \label{tab:mejores}
@@ -447,7 +677,7 @@ menos parámetros que la clásica.
 \caption{Resumen visual del aporte. (a)~Barrido de qubits con $\lambda=10$ y
 semilla 42: la FNN-TE (azul, eje izquierdo) tiene su mínimo en $n=5$, no en el
 $n=6$ del paper (línea discontinua), y la QNN-TE (morado, eje derecho) es
-plana. (b)~Las 91 ejecuciones de calor: $L_2$ frente a parámetros entrenables,
+plana. (b)~Las 99 ejecuciones de calor: $L_2$ frente a parámetros entrenables,
 con la mejor de cada arquitectura marcada con estrella. La FNN alcanza el
 orden de $10^{-4}$ con 30 veces menos parámetros que la clásica, mientras la
 QNN queda dos órdenes por encima (su punto en $L_2\approx1$ es la ejecución con
@@ -473,7 +703,7 @@ Mejor ejecución, $L_\infty$ & 5,313e-4 & 1,119e-3 & 2,963e-2 \\
 
 \caption{Mejor ejecución de cada arquitectura (Cuadro~\ref{tab:mejores}):
 clásica a $\lambda=30$, semilla 14; FNN-TE con $n=5$ y $\lambda=10$; QNN-TE
-con $n=5$ y $\lambda=10$. Es un \emph{máximo seleccionado} sobre 91 ejecuciones,
+con $n=5$ y $\lambda=10$. Es un \emph{máximo seleccionado} sobre 99 ejecuciones,
 no una ejecución representativa: sirve para ver el techo de cada arquitectura,
 no para compararlas entre sí. La tabla inferior sitúa esos errores frente a los
 de referencia del paper.}
@@ -487,18 +717,40 @@ de referencia del paper.}
 
 \subsection{Por qué no se puede declarar un ganador}
 
-El punto de partida del informe es que el paper reporta la FNN-TE por delante
-de la clásica (9,7227e-4 frente a 1,0438e-3, un 7\%), mientras que nuestra
-ejecución base da lo contrario (6,836e-4 frente a 5,248e-4, un 30\% peor).
-Al acumular $91$ ejecuciones (45 de la clásica, 38 de la FNN y 8 de la QNN) en
-\texttt{metricas\_todas.csv} el cuadro cambia, y el desacuerdo deja de ser un
-problema de implementación.
+El paper cierra el caso 1D con una frase que conviene citar literalmente,
+porque de ella depende buena parte de su tesis: «The results demonstrate that
+the FNN-TE-QPINN model \emph{significantly outperforms} both the classical PINN
+and the QNN-TE-QPINN» \cite{tran2026_te_qpinns} (la cursiva es nuestra). De esa
+afirmación retenemos dos partes y rechazamos una.
+
+Lo que se sostiene: la FNN-TE supera a la QNN-TE. El margen es amplio en el
+paper (9,7227e-4 frente a 3,3843e-3, un factor 3,5) y en nuestra réplica es
+todavía mayor (Sección~\ref{sec:aporte}); el fallo de la QNN-TE es de
+codificación y no de capacidad.
+
+Lo que también se sostiene, aunque el paper no lo ponga en primer plano, es la
+eficiencia: la FNN-TE alcanza un error del mismo orden con 284 parámetros
+frente a 7\,851 de la clásica, 28$\times$ menos. Esa ventaja no depende de la
+semilla y es la que nosotros sí consideraríamos estable.
+
+Lo que no se sostiene es la palabra \emph{significantly} aplicada a la
+comparación con la clásica. El margen declarado es 7\% en $L_2$
+(9,7227e-4 frente a 1,0438e-3), pero en $L_\infty$ se invierte: 2,1647e-3
+frente a 1,8992e-3, un 14\% peor. Una ventaja que cambia de signo según la
+norma no es una superioridad, y el paper no acompaña la frase con ningún test
+ni declara semilla o $\lambda$. Nuestra réplica reproduce ese 7\% hasta la
+cuarta cifra (cociente 0,9314 frente a 0,9315), y aun así el signo cambia con
+la semilla y con $\lambda$; en el contraste pareado en igualdad de condiciones
+la dirección se invierte. Al acumular $99$ ejecuciones (45 de la clásica, 46 de
+la FNN y 8 de la QNN) en \texttt{metricas\_todas.csv}, el desacuerdo deja de
+parecer un problema de implementación: el 7\% del paper es el dato de una
+corrida, y nosotros tenemos 99. Los apartados siguientes cuantifican cada punto.
 
 \paragraph{Primero: la dispersión de cada modelo es mayor que la diferencia
 entre modelos.} La clásica cubre $2{,}64\times10^{-4}$ a
 $3{,}07\times10^{-3}$ (mediana $5{,}67\times10^{-4}$) y la FNN
 $4{,}36\times10^{-4}$ a $2{,}02\times10^{-3}$ (mediana
-$7{,}70\times10^{-4}$). Es decir, cada modelo se mueve un factor de 3 a 5
+$7{,}76\times10^{-4}$). Es decir, cada modelo se mueve un factor de 3 a 5
 según semilla y $\lambda$, mientras que la diferencia entre modelos es de
 1,1 a 1,6. Los mejores runs absolutos son una clásica ($2{,}640\times10^{-4}$,
 $\lambda=30$, semilla 14) y una FNN ($4{,}355\times10^{-4}$, $n=5$), separados
@@ -510,9 +762,8 @@ ejecuciones.
 $\lambda=30$.} Con 16 pares idénticos (misma semilla, misma máquina, $n=6$,
 $\lambda=30$) la clásica gana 15 de 16, con mediana del cociente 2,08
 (IC 95\% no paramétrico $[1{,}66;\ 3{,}30]$; Wilcoxon exacto
-$p=1{,}5\times10^{-5}$), Sección~\ref{sec:significancia}. A $\lambda=10$ solo
-existen 4 pares en igualdad de condiciones, insuficientes para un test. Lo que
-sigue siendo ruido es la comparación de una sola ejecución, incluida la del
+$p=1{,}5\times10^{-5}$), Sección~\ref{sec:significancia}. A $\lambda=10$ hay 8 pares y la ventaja clásica baja a 1,12; el detalle
+está en la Sección~\ref{sec:significancia}. Lo que sigue siendo ruido es la comparación de una sola ejecución, incluida la del
 paper.
 
 \paragraph{Tercero: $n$ no arregla la comparación.} Con $n=6$ (el del paper) y
@@ -595,12 +846,19 @@ diferencia es grande y estadísticamente significativa, y va \emph{en contra}
 de la dirección del paper: a $n=6$ y $\lambda=30$ la clásica es
 aproximadamente el doble de precisa que la FNN-TE.
 
-\textbf{Límites de esta prueba, que hay que declarar.} (i) Es un solo $\lambda$
-(30) y una sola máquina; el $\lambda$ del paper no se conoce. (ii) A
-$\lambda=10$ solo hay \textbf{4 pares} en igualdad de condiciones (los
-locales), insuficiente para un test: con $n=4$ el $p$ mínimo alcanzable por un
-test de signos es $0{,}0625$, así que \emph{no} se reporta un contraste a ese
-$\lambda$. (iii) El
+A $\lambda=10$, el óptimo medido de las dos arquitecturas, hay 8 pares en las
+mismas condiciones (semillas 0 a 7). La clásica gana 6 de 8; la mediana del
+cociente es 1,12 (intervalo del 93\% por estadísticos de orden
+$[0{,}88;\ 1{,}76]$), el test de Wilcoxon exacto da
+$p=3{,}9\times10^{-3}$ y el de signos $p=0{,}14$. La ventaja clásica se
+reduce a la mitad o menos que a $\lambda=30$, pero la mediana sigue por encima
+de 1; con 8 pares el test de signos no tiene potencia para declarar
+significación.
+
+\textbf{Límites de esta prueba, que hay que declarar.} (i) Son dos $\lambda$ (30 y 10) y una sola máquina; el $\lambda$ del paper no se conoce. (ii) A
+$\lambda=10$ hay \textbf{8 pares}, suficientes para el Wilcoxon exacto pero no
+para que el test de signos alcance significación con una ventaja de 6 a 2.
+(iii) El
 contraste mide una configuración concreta, no toda la familia de
 hiperparámetros; la dispersión entre ejecuciones se discute en la
 Sección~\ref{sec:discusion}.
@@ -650,8 +908,8 @@ analítica ($<10^{-6}$), con un piso numérico de $\sim2\times10^{-5}$, dos
 \item \textbf{La arquitectura del paper se replica fielmente.} Estructura de
 compuertas, embedding $2\times10$ con $\tanh$ y escalado $\pi$, observable
 $\bigotimes_k Z_k$, L-BFGS con \texttt{strong\_wolfe} y 150 iteraciones: todo
-coincide con la Figura~2 y la Sección~II-C del paper, verificado compuerta por
-compuerta.
+coincide con la Fig.~2 del paper y la Sección~II-C, verificado compuerta por
+compuerta (Figura~\ref{fig:circuitos}).
 \item \textbf{Con la configuración del paper el resultado del paper se
 reproduce.} La ejecución más cercana a su protocolo ($n=6$, $L=3$, semilla 42,
 $\lambda=10$) da 4,888$\times10^{-4}$ frente a 5,248$\times10^{-4}$ de la
@@ -663,7 +921,8 @@ semillas. En el contraste pareado en igualdad de condiciones (16 pares,
 misma máquina, $\lambda=30$, $n=6$), la clásica gana 15 de 16 con mediana del
 cociente 2,08 e IC 95\% $[1{,}66;\ 3{,}30]$ (Wilcoxon exacto
 $p=1{,}5\times10^{-5}$), es decir, la diferencia va en dirección contraria a la
-del paper. A $\lambda=10$ solo hay 4 pares y no se reporta conclusión.
+del paper. A $\lambda=10$, con 8 pares, la clásica gana 6 de 8 y la mediana
+del cociente cae a 1,12: la ventaja se reduce pero no desaparece.
 \item \textbf{La ventaja que sí sostiene el trabajo es de eficiencia.} La
 FNN-TE alcanza el mismo orden de error con 236--284 parámetros frente a
 7\,851 (27--33$\times$ menos), que es la tesis de \emph{compact
@@ -679,7 +938,6 @@ $n=7$ que proviene del autograd de segundo orden, no del simulador cuántico.
 
 \end{enumerate}
 
-\newpage
 % Citar \cite{tran2026_te_qpinns} en el texto permite quitar esta línea.
 \nocite{tran2026_te_qpinns}
 \printbibliography

@@ -13,11 +13,13 @@ Salidas en outputs/figuras/:
 Uso: python scripts_figuras/fig06_inferencia_1d.py [--problem all|heat|ou|fisher]
 """
 import argparse
+from pathlib import Path
 import string
 
 import matplotlib.pyplot as plt
 import numpy as np
 
+import common
 from common import (CMAP_ERROR, CMAP_SOLUTION, MODELS, MODEL_LABELS,
                     PROBLEM_LABELS, eval_axes, errors, heatmap_xy, load_metrics,
                     load_model, predict, problems_from_arg, reference, save)
@@ -62,7 +64,10 @@ def main():
     p = argparse.ArgumentParser(description="Figura 6: inferencia 3x3 (solución, L2, L∞)")
     p.add_argument("--problem", default="all", choices=["all", "heat", "ou", "fisher"])
     p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--outdir", default=str(common.OUTDIR),
+                   help="directorio de salida de los PNG")
     args = p.parse_args()
+    common.OUTDIR = Path(args.outdir)
 
     for problem in problems_from_arg(args.problem):
         print(f"[fig06] {problem}")

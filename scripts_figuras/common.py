@@ -83,18 +83,29 @@ def load_metrics(problem: str, seed: int = 42) -> dict:
     return metrics
 
 
+def load_metrics_model(problem: str, model: str, seed: int = 42) -> dict:
+    """Métricas del modelo pedido. No se mezclan con las de los otros modelos:
+    cada arquitectura puede tener un número de qubits distinto."""
+    path = artifact_dir(problem) / f"{tag(problem, model, seed)}_metrics.json"
+    if not path.exists():
+        raise FileNotFoundError(f"sin métricas de {model} en {path.parent}")
+    return json.loads(path.read_text())
+
+
 def build_model(model_key: str, metrics: dict) -> torch.nn.Module:
     if model_key == "classical":
         return ClassicalPINN()
     n_qubits = int(metrics.get("n_qubits") or 4)
     n_layers = int(metrics.get("n_layers") or 3)
-    cls = FNN_TE_QPINN if model_key == "fnn_te" else QNN_TE_QPINN
-    return cls(n_qubits=n_qubits, n_layers=n_layers)
+    if model_key == "fnn_te":
+        return FNN_TE_QPINN(n_qubits=n_qubits, n_layers=n_layers)
+    return QNN_TE_QPINN(n_qubits=n_qubits, n_layers=n_layers,
+                        encoding=metrics.get("encoding") or "berger")
 
 
 def load_model(problem: str, model_key: str, metrics: dict,
                seed: int = 42) -> torch.nn.Module:
-    model = build_model(model_key, metrics)
+    model = build_model(model_key, load_metrics_model(problem, model_key, seed))
     ckpt = artifact_dir(problem) / f"{tag(problem, model_key, seed)}_ckpt.pt"
     state = torch.load(ckpt, map_location="cpu", weights_only=True)
     model.load_state_dict(state)
@@ -174,7 +185,11 @@ def save(fig, name: str) -> Path:
     out = OUTDIR / name
     fig.savefig(out, dpi=150, bbox_inches="tight")
     plt.close(fig)
-    print(f"  -> {out.relative_to(REPO)}")
+    try:
+        etiqueta = out.relative_to(REPO)
+    except ValueError:
+        etiqueta = out
+    print(f"  -> {etiqueta}")
     return out
 
 

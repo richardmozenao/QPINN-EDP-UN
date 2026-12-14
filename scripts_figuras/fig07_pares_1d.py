@@ -10,6 +10,7 @@ Uso: python scripts_figuras/fig07_pares_1d.py
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -23,16 +24,13 @@ from matplotlib.ticker import FixedFormatter, FixedLocator, LogLocator, NullForm
 REPO = Path(__file__).resolve().parents[1]
 OUT = REPO / "outputs" / "figuras"
 
-LAM = 30.0
-DIR_DATOS = REPO / "outputs_ruido_lab" / f"lam{int(LAM)}"
 
-
-def load_pairs() -> list[tuple[int, float, float]]:
+def load_pairs(datos: Path, lam: float) -> list[tuple[int, float, float]]:
     """Pares (semilla, L2 clásica, L2 FNN) leídos de los JSON de `lab`."""
     pares: dict[int, dict[str, float]] = {}
-    for f in sorted(DIR_DATOS.glob("*_metrics.json")):
+    for f in sorted(datos.glob("*_metrics.json")):
         m = json.loads(f.read_text())
-        if m.get("problem") != "heat" or abs(float(m["lam"]) - LAM) > 1e-12:
+        if m.get("problem") != "heat" or abs(float(m["lam"]) - lam) > 1e-12:
             continue
         pares.setdefault(int(m["seed"]), {})[m["model"]] = float(m["l2_rel"])
     return [(s, v["classical"], v["fnn_te"]) for s, v in sorted(pares.items())
@@ -40,9 +38,21 @@ def load_pairs() -> list[tuple[int, float, float]]:
 
 
 def main() -> None:
-    pares = load_pairs()
+    global OUT
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--lam", type=float, default=30.0)
+    ap.add_argument("--dir-datos", default=None,
+                    help="directorio con los JSON pareados; por defecto"
+                         " outputs_ruido_lab/lam<lam>")
+    ap.add_argument("--outdir", default=str(OUT))
+    args = ap.parse_args()
+    OUT = Path(args.outdir)
+    datos = Path(args.dir_datos) if args.dir_datos else \
+        REPO / "outputs_ruido_lab" / f"lam{int(args.lam)}"
+    lam = args.lam
+    pares = load_pairs(datos, lam)
     if not pares:
-        sys.exit(f"sin pares en {DIR_DATOS}")
+        sys.exit(f"sin pares en {datos}")
     cl = [p[1] for p in pares]
     fn = [p[2] for p in pares]
     gana_cl = sum(1 for _, c, f in pares if c < f)
@@ -83,7 +93,7 @@ def main() -> None:
             ha="left", va="top", fontsize=9, color="#7A2E14")
     ax.text(0.97, 0.03, "gana la FNN-TE", transform=ax.transAxes,
             ha="right", va="bottom", fontsize=9, color="#1C4A6B")
-    ax.set_title(rf"Pares con igualdad de condiciones ($\lambda={LAM:.0f}$, "
+    ax.set_title(rf"Pares con igualdad de condiciones ($\lambda={lam:.0f}$, "
                  rf"$n=6$, $L=3$, mismas {len(pares)} semillas)"
                  f"\nla clásica gana en {gana_cl} de {len(pares)}",
                  fontsize=10)
@@ -91,9 +101,13 @@ def main() -> None:
     fig.tight_layout()
 
     OUT.mkdir(parents=True, exist_ok=True)
-    destino = OUT / f"fig07_pares_heat_lambda{int(LAM)}.png"
+    destino = OUT / f"fig07_pares_heat_lambda{int(lam)}.png"
     fig.savefig(destino, dpi=150, bbox_inches="tight")
-    print(f"  -> {destino.relative_to(REPO)}  ({gana_cl}/{len(pares)} a favor de la clásica)")
+    try:
+        etiqueta = destino.relative_to(REPO)
+    except ValueError:
+        etiqueta = destino
+    print(f"  -> {etiqueta}  ({gana_cl}/{len(pares)} a favor de la clásica)")
 
 
 if __name__ == "__main__":
