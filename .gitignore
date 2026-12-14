@@ -19,7 +19,10 @@ venv/
 *.bcf
 *.blg
 *.run.xml
-
+*.sh
+!/scripts/correr_grid.sh
+!/scripts/incorporar_pares20.sh
+!/scripts/pull_resultados_lab.sh
 # Editores / sistema
 .vscode/
 .idea/
@@ -41,13 +44,13 @@ venv/
 # Notas y diagnósticos internos
 /observaciones.md/
 /diagnosticos/
-/scripts_figuras/celdas_notebook_figuras.md
+/scripts/figuras/celdas_notebook_figuras.md
 
 # Scripts operativos de las máquinas remotas
-/noche_corridas.sh
-/pull_resultados.sh
-/supervisar.sh
-/sync_repo.sh
+/scripts/noche_corridas.sh
+/scripts/pull_resultados.sh
+/scripts/supervisar.sh
+/scripts/sync_repo.sh
 
 /Obsidian
 /references
