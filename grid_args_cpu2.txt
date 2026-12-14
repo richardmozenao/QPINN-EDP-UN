@@ -1,0 +1,17 @@
+# Segundo pool CPU: solo n=2..6 (sin el n=7, que es el caro y el que atasca),
+# semillas nuevas para no duplicar. 2 workers y 1 pesado como maximo: la
+# prioridad es no pisar la RAM del pool principal. Ademas hay guarda global:
+# un trabajo solo arranca si MemAvailable - su RAM estimada deja 7 GB libres.
+--qubits 2-6
+--seeds 20-29
+--workers 2
+--threads 3
+--device cpu
+--budget-h 9.5
+--deadline-file outputs/barrido_qubits_seeds/deadline.epoch
+--est 2:0.15,3:0.32,4:0.50,5:1.00,6:1.60
+--margin 1.35
+--timeout-factor 1.8
+--heavy-n 6
+--max-heavy 1
+--mem-reserve 7

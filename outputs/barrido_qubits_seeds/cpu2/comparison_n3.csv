@@ -1,0 +1,2 @@
+model,seed,epochs,n_collocation_total,n_params,final_loss,l2_rel,l_inf,total_time_s,s_per_iter,s_per_iter_ratio_vs_classical
+fnn_te,20,150,2400,212,1.016925e-05,8.553528e-04,1.997469e-03,1291.70,8.6113,n/a

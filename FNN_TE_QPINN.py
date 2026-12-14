@@ -1,6 +1,6 @@
 """FNN-TE-QPINN (fase 3): embedding clásico + VQC compartido (Tran et al. 2026).
 
-Arquitectura (§II-C/D y Fig. 2 del paper):
+Arquitectura (II-C/D y Fig. 2 del paper):
   - Embedding FNN: 2 capas ocultas × 10 neuronas, Tanh → ×π → φ_k ∈ [−π, π].
   - U_enc = ∏_k Ry(φ_k) sobre n qubits.
   - U_var (HEA): bloque inicial RY-RX-RY-RZ por qubit → escalera de CNOT

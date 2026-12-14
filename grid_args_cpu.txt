@@ -1,0 +1,13 @@
+# Grid principal: FNN-TE, n=2..7, semilla como factor de bloqueo.
+# Presupuesto 9.5 h desde el deadline.epoch que fija el lanzador.
+--qubits 2-7
+--seeds 42,0-11
+--workers 8
+--threads 3
+--device cpu
+--budget-h 9.5
+--est 2:0.15,3:0.32,4:0.50,5:1.00,6:1.55,7:3.00
+--margin 1.35
+--timeout-factor 1.8
+--heavy-n 6
+--max-heavy 4

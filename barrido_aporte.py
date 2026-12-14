@@ -53,7 +53,7 @@ def parse_args(argv=None):
                         "GPU de 8 GB; ver --pde-chunks de train.py)")
     p.add_argument("--lam", type=float, default=None,
                    help="λ_BC=λ_IC; se pasa a train.py (vacío = 100)")
-    p.add_argument("--device", default="cuda", help="cuda en omarchy, cpu en local")
+    p.add_argument("--device", default="cuda", help="")
     p.add_argument("--outdir", default="outputs/barrido")
     p.add_argument("--force", action="store_true",
                    help="reentrena aunque el JSON de la corrida ya exista")

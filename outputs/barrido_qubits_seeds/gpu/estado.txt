@@ -1,0 +1,4 @@
+actualizado 2026-12-14 08:55:04
+trabajos 42  hechos 21  fallidos 21  en curso -21
+presupuesto restante 0.22 h  (deadline 2026-12-14 09:08)
+fin

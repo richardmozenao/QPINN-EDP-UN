@@ -15,18 +15,19 @@ Windows (PowerShell):
 
 ```powershell
 py -3.12 -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt; .venv\Scripts\python -m ipykernel install --user --name qpinn --display-name "Python (QPINN .venv)"; .venv\Scripts\python -m jupyterlab QPINN_reproduccion.ipynb
+.venv\Scripts\python -m pip install -r requirements.txt; .venv\Scripts\python -m jupyterlab QPINN_reproduccion.ipynb
 ```
 
 Linux o macOS:
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt && .venv/bin/python -m ipykernel install --user --name qpinn --display-name "Python (QPINN .venv)" && .venv/bin/python -m jupyterlab QPINN_reproduccion.ipynb
+.venv/bin/python -m pip install -r requirements.txt && .venv/bin/python -m jupyterlab QPINN_reproduccion.ipynb
 ```
 
-El segundo comando instala lo que falte, registra el kernel y abre `QPINN_reproduccion.ipynb`;
-dentro, Run All. Se usa `-m jupyterlab` para que el servidor y el kernel sean los del entorno.
+El segundo comando instala lo que falte y abre `QPINN_reproduccion.ipynb`; dentro, Run All. El
+cuaderno declara el kernel `python3`, que en local resuelve al intérprete del `.venv` y en Colab
+al de la máquina: no hay que registrar ni elegir ningún kernel a mano.
 
 ## Qué hace cada archivo
 

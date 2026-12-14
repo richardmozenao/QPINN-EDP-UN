@@ -1,0 +1,4 @@
+actualizado 2026-12-14 04:55:42
+trabajos 50  hechos 0  fallidos 2  en curso 2
+presupuesto restante 4.20 h  (deadline 2026-12-14 09:08)
+mem: total 62 GB · disponible 20 GB · train.py vivos 11

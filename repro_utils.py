@@ -123,3 +123,10 @@ def fmt(x, cifras: int = 3) -> str:
         return "n/d"
     mantisa, exponente = f"{float(x):.{cifras}e}".split("e")
     return f"{mantisa.replace('.', ',')}e{int(exponente):+d}"
+
+def fmt_tiempo(segundos, cifras: int = 1) -> str:
+    """Duración legible: segundos si no supera 1 min; minutos en otro caso."""
+    s = float(segundos)
+    if s > 60.0:
+        return f"{s / 60.0:.{cifras}f}".replace(".", ",") + " min"
+    return f"{s:.0f} s"

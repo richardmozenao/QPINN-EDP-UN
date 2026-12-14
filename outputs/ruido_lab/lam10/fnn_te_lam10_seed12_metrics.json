@@ -1,0 +1,49 @@
+{
+  "model": "fnn_te",
+  "dim": 1,
+  "seed": 12,
+  "problem": "heat",
+  "problem_params": {
+    "alpha": 0.003183098861837907
+  },
+  "epochs": 150,
+  "alpha": 0.003183098861837907,
+  "lam": 10.0,
+  "lr": 1.0,
+  "x_range": [
+    -1.0,
+    1.0
+  ],
+  "t_range": [
+    0.0,
+    1.0
+  ],
+  "n_qubits": 6,
+  "n_layers": 3,
+  "encoding": null,
+  "n_interior": 2000,
+  "n_boundary": 200,
+  "n_initial": 200,
+  "n_collocation_total": 2400,
+  "n_eval_grid": 40501,
+  "nx_eval": 401,
+  "nt_eval": 101,
+  "n_params": 284,
+  "device": "cuda",
+  "pde_chunks": 1,
+  "torch_version": "2.15.0+cu132",
+  "final_loss": 5.463495096540911e-06,
+  "final_loss_parts": {
+    "loss": 5.463495096540911e-06,
+    "pde": 3.5222313823961955e-06,
+    "bc": 1.2021522926691307e-08,
+    "ic": 1.8210484848778034e-07
+  },
+  "loss_min": 5.463495096540911e-06,
+  "l2_rel": 0.0005239896287270472,
+  "l_inf": 0.0008624835452754054,
+  "total_time_s": 1377.0436116670026,
+  "s_per_iter": 9.180290744446683,
+  "closure_evals": 3376,
+  "evals_per_s": 2.451628961782211
+}

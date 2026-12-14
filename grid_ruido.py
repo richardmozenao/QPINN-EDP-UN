@@ -10,7 +10,7 @@ entrenamiento que no avanza.
 
 Uso:
     python grid_ruido.py --base outputs/ruido_lab --workers 4 --threads 4
-    python grid_ruido.py --device cuda --lam30-seeds 0-15 --lam10-seeds 0-7
+    python grid_ruido.py --device cuda --lam30-seeds 0-19 --lam10-seeds 0-19
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ REPO = Path(__file__).resolve().parent
 
 
 def enteros(texto: str) -> list[int]:
-    """Acepta "0-15" o "0,1,2"."""
+    """Acepta "0-19" o "0,1,2"."""
     if "-" in texto:
         a, b = texto.split("-", 1)
         return list(range(int(a), int(b) + 1))
@@ -39,8 +39,8 @@ def parse_args(argv=None):
     p = argparse.ArgumentParser(description="Grid pareado clásica/FNN-TE")
     p.add_argument("--base", default="outputs/ruido_lab")
     p.add_argument("--models", default="classical,fnn_te")
-    p.add_argument("--lam30-seeds", default="0-15")
-    p.add_argument("--lam10-seeds", default="0-7")
+    p.add_argument("--lam30-seeds", default="0-19")
+    p.add_argument("--lam10-seeds", default="0-19")
     p.add_argument("--n-qubits", type=int, default=6)
     p.add_argument("--layers", type=int, default=3)
     p.add_argument("--workers", type=int, default=4)

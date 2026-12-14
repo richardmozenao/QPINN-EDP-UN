@@ -1,0 +1,15 @@
+# Bloque GPU: misma rejilla con semillas independientes (100+) y la 42 para
+# calibrar el desplazamiento CPU/GPU con las mismas semillas.
+--qubits 2-7
+--seeds 42,100-105
+--workers 1
+--threads 2
+--device cuda
+--python .venv-gpu/bin/python
+--budget-h 9.5
+--est 2:0.20,3:0.26,4:0.34,5:0.42,6:0.55,7:0.90
+--chunks 7:2
+--heavy-n 7
+--max-heavy 1
+--timeout-factor 1.8
+--deadline-file outputs/barrido_qubits_seeds/deadline.epoch

@@ -17,7 +17,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent
 RAICES = ("outputs/heat", "outputs/sens", "outputs/barrido",
           "outputs/fnn_n6_local", "outputs/ruido", "outputs/ruido30",
-          "outputs/ruido_lab")
+          "outputs/ruido_lab", "outputs/barrido_qubits_seeds")
 COLS = ["modelo", "problema", "lambda", "seed", "n_qubits", "n_layers",
         "n_params", "n_coloc", "device", "epochs", "final_loss", "l2_rel",
         "l_inf", "t_total_s", "s_iter", "evals", "fuente"]

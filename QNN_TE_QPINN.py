@@ -1,8 +1,8 @@
 """QNN-TE-QPINN (fase 4): embedding totalmente cuántico + VQC compartido.
 
-Arquitectura (§II-C "Fully Quantum Embedding (QNN-based)" de Tran et al. 2026):
+Arquitectura (II-C "Fully Quantum Embedding (QNN-based)" de Tran et al. 2026):
   - Circuito auxiliar (QNN embedding) con el MISMO nº de qubits n y la misma
-    profundidad L que U_var (AGENTS.md §5): codificación de (x, t) + L capas
+    profundidad L que U_var: codificación de (x, t) + L capas
     RX-RY-RZ con escalera de CNOT → n esperanzas ⟨Z_k⟩.
   - ⟨Z_k⟩ ∈ [−1, 1] se escala a φ_k ∈ [−π, π] (×π): paso que el paper omite,
     AGENTS.md §3.3 lo exige para ángulos de rotación válidos.
@@ -14,7 +14,7 @@ Arquitectura (§II-C "Fully Quantum Embedding (QNN-based)" de Tran et al. 2026):
 Codificación de la entrada del circuito auxiliar (`encoding`, 13-dic-2026):
 El paper no publica este circuito por dentro; se probaron tres convenciones
 con el protocolo B5 (fit de u_exact sin PDE + PDE completo, semilla 42,
-n=4, λ=10; ver Obsidian/observaciones.md §8):
+n=4, λ=10):
 
   - "berger" (DEFAULT, con evidencia): convención de references/te-qpinns
     (Berger et al. 2025): datos solo en RY, entradas a [-0.95, 0.95], reparto
