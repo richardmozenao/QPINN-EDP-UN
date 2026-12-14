@@ -97,6 +97,8 @@ cómputo acumulado.
 
 Para la PINN se tomó como referencia el repositorio de Dagrada \cite{dagrada_basic_pinn}. Para la variante cuántica se siguió el enfoque de Berger et al. \cite{berger2025_te_qpinns}, cuya implementación es pública \cite{berger2025_te_qpinns_repo}. El diseño del circuito auxiliar del embedding cuántico (QNN-TE) se contrastó además con el del trabajo previo de los mismos autores \cite{tran2026_x_te_qpinns}, donde se describe la arquitectura de embedding ``fully quantum'' \cite{tran2026_te_qpinns}.
 
+La implementación usa PyTorch~\cite{paszke2019pytorch} para los modelos y la diferenciación automática, PennyLane~\cite{bergholm2018pennylane} para los circuitos cuánticos, SciPy~\cite{virtanen2020scipy} para la referencia RK45, y NumPy~\cite{harris2020numpy} y Matplotlib~\cite{hunter2007matplotlib} para el procesamiento numérico y las figuras.
+
 \subsection{Anatomía de las tres arquitecturas}
 \label{sec:anatomia}
 
