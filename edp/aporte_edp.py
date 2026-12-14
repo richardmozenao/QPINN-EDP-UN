@@ -29,7 +29,7 @@ Ambos dominios se TRUNCAN y se imponen condiciones de Dirichlet
 inhomogéneas iguales a la traza de la solucion exacta: por unicidad de la
 EDP parabólica semilineal en el dominio acotado, la restriccion de la
 solucion de R es la solucion del problema acotado (el error de truncamiento
-sobre la referencia es 0; ver reference_aporte.truncation_report para la
+sobre la referencia es 0; ver edp/aporte_reference.truncation_report para la
 masa fuera del dominio).
 """
 import math

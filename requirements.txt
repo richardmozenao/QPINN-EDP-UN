@@ -1,9 +1,14 @@
 # QPINN-EDP-UN — dependencias (Python 3.12)
-# Local sin GPU (recomendado, más ligero):
-#   uv pip install torch --index-url https://download.pytorch.org/whl/cpu
-#   uv pip install -r requirements.txt --no-deps
-#   uv pip install pennylane pennylane-lightning numpy scipy matplotlib
-# Local con GPU NVIDIA:  uv pip install -r requirements.txt
+# Windows (PowerShell):
+#   py -3.12 -m venv .venv
+#   .venv\Scripts\python -m pip install -r requirements.txt
+#   .venv\Scripts\python -m ipykernel install --user --name qpinn --display-name "Python (QPINN .venv)"
+# Linux o macOS:
+#   python3 -m venv .venv
+#   .venv/bin/python -m pip install -r requirements.txt
+#   .venv/bin/python -m ipykernel install --user --name qpinn --display-name "Python (QPINN .venv)"
+# Sin GPU NVIDIA, instale antes torch CPU con el python del entorno:
+#   .venv/bin/python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 # Google Colab: torch ya viene preinstalado; solo hace falta
 #   !pip install pennylane pennylane-lightning matplotlib
 
@@ -13,3 +18,5 @@ pennylane-lightning>=0.37
 numpy>=1.26
 scipy>=1.14
 matplotlib>=3.9
+ipykernel>=6.29
+jupyterlab>=4.2

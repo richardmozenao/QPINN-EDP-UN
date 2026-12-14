@@ -1,7 +1,7 @@
 """Utilidades compartidas por los scripts de figuras 1D (scripts_figuras/).
 
-Carga los checkpoints entrenados (outputs/ para heat, outputs_aporte/ para
-ou/fisher), reconstruye la rejilla densa de evaluación y la referencia
+Carga los checkpoints entrenados (outputs/heat/ para heat, outputs/aporte/
+para ou/fisher), reconstruye la rejilla densa de evaluación y la referencia
 exacta de cada problema, y devuelve predicciones en float64 (el mismo dtype
 con el que se entrenó todo, AGENTS.md §3).
 
@@ -12,6 +12,7 @@ eje vertical = x (como en las figuras del paper).
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -32,8 +33,8 @@ if str(REPO) not in sys.path:  # los scripts se lanzan desde scripts_figuras/
 from ClassicalPinn import ClassicalPINN
 from FNN_TE_QPINN import FNN_TE_QPINN
 from QNN_TE_QPINN import QNN_TE_QPINN
-from reference_aporte import GRIDS as APORTe_GRIDS
-from reference_rk45 import solve_heat_1d_rk45
+from edp.aporte_reference import GRIDS as APORTe_GRIDS
+from edp.heat_reference import solve_heat_1d_rk45
 
 OUTDIR = REPO / "outputs" / "figuras"  # PNGs de las figuras
 
@@ -61,8 +62,16 @@ LOSS_COLOR = "#C44E25"
 
 
 def artifact_dir(problem: str) -> Path:
-    """Directorio donde train.py dejó los artefactos de ese problema."""
-    return REPO / "outputs" if problem == "heat" else REPO / "outputs_aporte"
+    """Directorio donde train.py dejó los artefactos de ese problema.
+
+    QPINN_ARTEFACTOS permite apuntar a un escenario temporal: el cuaderno lo
+    usa para que las figuras lean lo que acaba de entrenar y no los guardados.
+    """
+    alterno = os.environ.get("QPINN_ARTEFACTOS")
+    if alterno and problem == "heat":
+        return Path(alterno)
+    return (REPO / "outputs" / "heat" if problem == "heat"
+            else REPO / "outputs" / "aporte")
 
 
 def tag(problem: str, model: str, seed: int) -> str:

@@ -4,14 +4,14 @@ fase 5: problemas del aporte con --problem).
 Uso: python train.py --dim 1 --model classical --epochs 150
      python train.py --model fnn_te --n-qubits 4 --layers 3 --epochs 150
      python train.py --model qnn_te --n-qubits 4 --layers 3 --epochs 150
-     python train.py --problem ou --model classical --outdir outputs_aporte
-Salidas en outputs/: curva de loss, métricas (L2_rel, L_inf) y tiempo.
+     python train.py --problem ou --model classical --outdir outputs/aporte
+Salidas en outputs/heat/: curva de loss, métricas (L2_rel, L_inf) y tiempo.
 Con --model fnn_te / qnn_te además se escribe la tabla comparativa
-outputs/comparison.csv con los 3 modelos (lee los JSON existentes).
+outputs/heat/comparison.csv con los 3 modelos (lee los JSON existentes).
 
 --problem heat (por defecto) no cambia nada respecto de las fases 1-4: la
-misma referencia RK45, los mismos samplers de physics.py y el mismo tag de
-artefactos. ou/fisher usan physics_aporte.py + reference_aporte.py.
+misma referencia RK45, los mismos samplers de edp/heat_edp.py y el mismo tag de
+artefactos. ou/fisher usan edp/aporte_edp.py + edp/aporte_reference.py.
 """
 import argparse
 import json
@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 
 import matplotlib
-matplotlib.use("Agg")  # sin display: los artefactos van a outputs/
+matplotlib.use("Agg")  # sin display: los artefactos van a outputs/heat/
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
@@ -32,11 +32,11 @@ torch.set_default_dtype(torch.float64)
 from ClassicalPinn import ClassicalPINN
 from FNN_TE_QPINN import FNN_TE_QPINN
 from QNN_TE_QPINN import QNN_TE_QPINN
-from physics import (LAMBDA_BC_IC, sample_boundary, sample_initial,
-                     sample_interior, total_loss, total_loss_chunked)
-from reference_rk45 import ALPHA_1D, solve_heat_1d_rk45
-import physics_aporte as pa
-import reference_aporte as refa
+from edp.heat_edp import (LAMBDA_BC_IC, sample_boundary, sample_initial,
+                          sample_interior, total_loss, total_loss_chunked)
+from edp.heat_reference import ALPHA_1D, solve_heat_1d_rk45
+import edp.aporte_edp as pa
+import edp.aporte_reference as refa
 
 MODEL_NAMES = {"classical": "ClassicalPINN", "fnn_te": "FNN-TE-QPINN",
                "qnn_te": "QNN-TE-QPINN"}
@@ -77,7 +77,10 @@ def parse_args(argv=None):
                         "chunks; gradiente equivalente hasta redondeo FP). 1 = "
                         "sin troceo. ≥8 para qnn n≥7 / fnn n≥8 en GPU de 8 GB")
     p.add_argument("--device", default="auto", help="auto|cpu|cuda")
-    p.add_argument("--outdir", default="outputs")
+    p.add_argument("--outdir", default="outputs/heat")
+    p.add_argument("--no-table", action="store_true",
+                   help="no imprime la tabla comparativa; el cuaderno la "
+                        "renderiza al terminar los tres modelos")
     p.add_argument("--tag-suffix", default="",
                    help="sufijo del tag de artefactos (barrido de qubits: "
                         "_n2, _n6...); vacío = comportamiento clásico")
@@ -116,13 +119,13 @@ def evaluate(model, x_eval, t_eval, u_ref, device):
     return l2_rel, linf
 
 
-def write_comparison(outdir, metrics, prefix="", suffix=""):
+def write_comparison(outdir, metrics, prefix="", suffix="", verbose=True):
     """Tabla comparativa de los 3 modelos en <outdir>/comparison.csv (+ stdout).
 
     Lee los JSON de los modelos que ya existen para la misma semilla (mismos
     puntos de colocación, misma pérdida, mismo optimizador y misma rejilla de
     evaluación: comparación controlada) y añade el modelo recién entrenado.
-    No reescribe outputs/classical_* ni outputs/fnn_te_*.
+    No reescribe outputs/heat/classical_* ni outputs/heat/fnn_te_*.
     prefix = "" para heat (sin cambios respecto de las fases 1-4) y
     "<problema>_" para ou/fisher. suffix = "" (normal) o "_n6" (barrido de
     qubits: tablas por n y CSV comparison_n6.csv).
@@ -137,7 +140,8 @@ def write_comparison(outdir, metrics, prefix="", suffix=""):
         else:
             missing.append(name)
     if missing:
-        print(f"[aviso] sin JSON de {', '.join(missing)}; tabla incompleta")
+        print(f"[aviso] sin JSON de {', '.join(missing)}: la tabla comparativa "
+              "se muestra cuando estén los tres modelos")
 
     fields = ["model", "seed", "epochs", "n_collocation_total", "n_params",
               "final_loss", "l2_rel", "l_inf", "total_time_s", "s_per_iter",
@@ -166,6 +170,11 @@ def write_comparison(outdir, metrics, prefix="", suffix=""):
         for r in rows:
             f.write(",".join(str(r[k]) for k in fields) + "\n")
 
+    if not verbose:
+        return csv_path
+    if missing:
+        print(f"tabla comparativa pendiente: {csv_path}")
+        return csv_path
     print("\n=== Comparación classical vs FNN-TE vs QNN-TE (controlada, seed "
           f"{seed}) ===")
     print("| " + " | ".join(fields) + " |")
@@ -208,7 +217,7 @@ def main(argv=None):
     tag = f"{tag_prefix}{args.model}{args.tag_suffix}_seed{args.seed}"
 
     # Referencia ground truth y puntos de colocación fijos con semilla.
-    # heat: idéntico a las fases 1-4 (RK45 + samplers de physics.py).
+    # heat: idéntico a las fases 1-4 (RK45 + samplers de edp/heat_edp.py).
     if args.problem == "heat":
         x_eval, t_eval, u_ref = solve_heat_1d_rk45(args.nx_eval, args.nt_eval,
                                                    args.alpha)
@@ -256,7 +265,7 @@ def main(argv=None):
     eval_losses = []
     step_losses = []
 
-    # --pde-chunks >1 solo para heat (total_loss_chunked usa physics.py);
+    # --pde-chunks >1 solo para heat (total_loss_chunked usa edp/heat_edp.py);
     # ou/fisher conservan total_loss tal cual.
     pde_chunks = args.pde_chunks
     if pde_chunks > 1 and args.problem != "heat":
@@ -298,7 +307,8 @@ def main(argv=None):
             _, parts = loss_fn(model, points, args.lam)
         final_parts = {k: float(v.detach()) for k, v in parts.items()}
         step_losses.append(final_parts["loss"])
-        if (step + 1) % 10 == 0 or step == 0:
+        cada = 1 if args.epochs <= 20 else 10
+        if step == 0 or (step + 1) % cada == 0 or step + 1 == args.epochs:
             print(f"  iter {step + 1:3d}/{args.epochs}  loss={step_losses[-1]:.6e}")
     total_s = time.perf_counter() - t0
 
@@ -352,7 +362,7 @@ def main(argv=None):
     torch.save(model.state_dict(), outdir / f"{tag}_ckpt.pt")
     if args.model in QUANTUM_MODELS:
         write_comparison(outdir, metrics, prefix=tag_prefix,
-                         suffix=args.tag_suffix)
+                         suffix=args.tag_suffix, verbose=not args.no_table)
 
     print("\n=== Resultados ===")
     print(f"iteraciones L-BFGS : {args.epochs}")

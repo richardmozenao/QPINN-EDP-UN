@@ -22,7 +22,7 @@ from matplotlib.ticker import FixedFormatter, FixedLocator, NullFormatter
 
 REPO = Path(__file__).resolve().parents[1]
 OUT = REPO / "outputs" / "figuras"
-CSV = REPO / "metricas_todas.csv"
+CSV = REPO / "outputs" / "metricas_todas.csv"
 
 # Paleta calida/fria coherente con las demas figuras del informe.
 C_CLS = "#B5441E"   # clasica: terracota

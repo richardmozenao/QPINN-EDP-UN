@@ -14,7 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-REQUERIDOS = ("train.py", "physics.py", "ClassicalPinn.py",
+REQUERIDOS = ("train.py", "edp/heat_edp.py", "ClassicalPinn.py",
               "FNN_TE_QPINN.py", "QNN_TE_QPINN.py")
 
 

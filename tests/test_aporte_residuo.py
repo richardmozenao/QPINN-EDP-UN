@@ -6,8 +6,16 @@
    analitica, y numero de truncamiento de dominio.
 3. Backprop de la perdida completa hasta los parametros de los 3 modelos.
 
-Uso: .venv/bin/python test_aporte_residuo.py
+Uso: .venv/bin/python tests/test_aporte_residuo.py
 """
+
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+if str(REPO) not in sys.path:  # el test se ejecuta desde tests/
+    sys.path.insert(0, str(REPO))
+
 import torch
 
 # float64 obligatorio (AGENTS.md §3.1)
@@ -16,8 +24,8 @@ torch.set_default_dtype(torch.float64)
 from ClassicalPinn import ClassicalPINN
 from FNN_TE_QPINN import FNN_TE_QPINN
 from QNN_TE_QPINN import QNN_TE_QPINN
-import physics_aporte as pa
-import reference_aporte as refa
+import edp.aporte_edp as pa
+import edp.aporte_reference as refa
 
 TOL = 1e-12
 

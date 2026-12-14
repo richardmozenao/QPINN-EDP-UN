@@ -32,7 +32,7 @@ def lista(texto: str) -> list[int]:
 
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description="Grid de la PINN clásica")
-    p.add_argument("--base", default="outputs_grid_clasica")
+    p.add_argument("--base", default="outputs/grid_clasica")
     p.add_argument("--lams", default="10,30,100,300")
     p.add_argument("--seeds", default="0,1,2,3,7,42,53,99,123")
     p.add_argument("--workers", type=int, default=2)

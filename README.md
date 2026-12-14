@@ -1,100 +1,58 @@
 # QPINN-EDP-UN
 
-Réplica de *Quantum-Assisted Trainable-Embedding Physics-Informed Neural Networks for Parabolic
-PDEs* (Tran et al., arXiv:2602.14596) para la clase de computación cuántica (UNAL, 2026):
-tres modelos sobre la **ecuación del calor 1D** — PINN clásica (baseline), FNN-TE-QPINN (embedding
-clásico) y QNN-TE-QPINN (embedding cuántico) — comparados con la misma pérdida, el mismo
-optimizador y los mismos puntos de colocación.
+Réplica de Tran et al. (2026) para la ecuación del calor 1D con tres modelos: PINN clásica,
+FNN-TE-QPINN y QNN-TE-QPINN.
 
-> Nota para agentes: el contexto completo del proyecto está en [`AGENTS.md`](AGENTS.md) y el plan
-> en [`Obsidian/plan.md`](Obsidian/plan.md). La rúbrica está en `Obsidian/rubrica.md`.
+[![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/richardmozenao/QPINN-EDP-UN/blob/main/QPINN_reproduccion.ipynb)
+
+## Cómo ejecutar
+
+En Colab, pulse el botón de arriba y ejecute todas las celdas. No hay que instalar nada.
+
+En local, dos comandos desde la raíz del repositorio.
+
+Windows (PowerShell):
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt; .venv\Scripts\python -m ipykernel install --user --name qpinn --display-name "Python (QPINN .venv)"; .venv\Scripts\python -m jupyterlab QPINN_reproduccion.ipynb
+```
+
+Linux o macOS:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt && .venv/bin/python -m ipykernel install --user --name qpinn --display-name "Python (QPINN .venv)" && .venv/bin/python -m jupyterlab QPINN_reproduccion.ipynb
+```
+
+El segundo comando instala lo que falte, registra el kernel y abre `QPINN_reproduccion.ipynb`;
+dentro, Run All. Se usa `-m jupyterlab` para que el servidor y el kernel sean los del entorno.
+
+## Qué hace cada archivo
+
+- `ClassicalPinn.py`: PINN clásica, MLP de 4 capas de 50 neuronas.
+- `FNN_TE_QPINN.py`: FNN-TE-QPINN, embedding clásico de 2×10 y circuito variacional compartido.
+- `QNN_TE_QPINN.py`: QNN-TE-QPINN, el embedding lo genera un circuito auxiliar.
+- `train.py`: entrena con L-BFGS, evalúa L2 y L∞ y escribe en `outputs/heat`.
+- `edp/heat_edp.py`: dominio, muestreo de puntos y residuo del calor 1D.
+- `edp/heat_reference.py`: referencia del calor por RK45 y validación analítica.
+- `edp/aporte_edp.py`: residuo y muestreo de los problemas del aporte, OU y Fisher-KPP.
+- `edp/aporte_reference.py`: soluciones exactas de esos dos problemas.
+
+## Scripts opcionales
+
+Solo para regenerar artefactos. El cuaderno no los necesita.
+
+```bash
+# En Windows use .venv\Scripts\python en lugar de .venv/bin/python
+.venv/bin/python -m edp.heat_reference
+.venv/bin/python train.py --model classical --epochs 150
+```
+
+Todo lo que generan queda bajo `outputs/`, con una subcarpeta por experimento.
 
 ## Requisitos
 
-- **Python 3.12** (misma versión que usa Google Colab; el resto del sistema no importa).
-- **CPU suficiente** — el repo está pensado para correr desde cero en una máquina sin GPU
-  (reproducibilidad: la rúbrica no asume que todo el mundo tenga GPU). Desarrollado y probado en
-  un i5-1245U de 12 hilos con 19 GB RAM.
-- GPU NVIDIA **opcional**: acelera las corridas pesadas (barrido de qubits, 3 semillas, 2D);
-  no es requisito para ningún entregable.
-- [`uv`](https://docs.astral.sh/uv/) para montar el entorno rápido (alternativa: `venv` + `pip`).
-
-## Montar el entorno (local)
-
-```bash
-# 1. Crear el venv con Python 3.12
-uv venv .venv --python 3.12
-source .venv/bin/activate
-
-# 2. Instalar dependencias
-#    CPU (recomendado si no hay GPU NVIDIA, evita bajar ~2.5 GB de CUDA):
-uv pip install torch --index-url https://download.pytorch.org/whl/cpu
-uv pip install -r requirements.txt --no-deps
-uv pip install pennylane pennylane-lightning numpy scipy matplotlib
-
-#    O con GPU NVIDIA (torch con CUDA, más pesado):
-# uv pip install -r requirements.txt
-
-# 3. Verificar el entorno (en CPU imprime False: es correcto)
-python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
-```
-
-Sin `uv`:
-
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-`.venv/` ya está en `.gitignore`; nunca se versiona.
-
-## Correr
-
-```bash
-# Referencia: solución de la EDP con RK45 + validación contra la solución analítica
-python reference_rk45.py
-
-# Entrenar el baseline clásico (150 iteraciones L-BFGS, semilla fija)
-python train.py --dim 1 --model classical --epochs 150
-```
-
-Salidas en `outputs/`: curva de loss por iteración, tabla de métricas (`L2_rel`, `L∞`),
-tiempo total y s/iteración.
-
-## Convenciones
-
-- **Semillas fijas** (`torch`/`numpy`/`random`) y `shots=None` (expectativas analíticas): todo es
-  determinista y reproducible.
-- **`float64`** en todo: L-BFGS con `strong_wolfe` y las segundas derivadas del QNode no son
-  estables en `float32`.
-- Las métricas se evalúan en una **rejilla densa distinta** de los puntos de entrenamiento.
-- Pérdida: `100·(L_BC + L_IC) + L_PDE` (los scripts de referencia usan `BOUNDARY_SCALE = 100`;
-  el paper no reporta λ).
-
-## En Google Colab
-
-1. Subir este repositorio (o clonarlo) y copiar `requirements.txt`.
-2. `!pip install pennylane pennylane-lightning matplotlib` (torch ya viene preinstalado).
-3. Los mismos comandos de arriba corren sin cambios (los scripts detectan `cuda` solos).
-
-## Estructura
-
-```
-reference_rk45.py   # referencia de la EDP (RK45 + solución analítica)
-physics.py          # muestreo de puntos de colocación y residuos con autograd
-ClassicalPinn.py    # ClassicalPINN (fase 1-2); FNN_TE_QPINN.py / QNN_TE_QPINN.py (fases 3-4)
-train.py            # CLI de entrenamiento (L-BFGS), métricas y gráficas
-outputs/            # curvas de loss, tablas y checkpoints
-references/         # código de referencia (solo lectura)
-Obsidian/           # paper, rúbrica, plan y notas
-```
-
-## Estado
-
-| Fase | Contenido | Estado |
-|---|---|---|
-| 1+2 | PINN clásica 1D + referencia + métricas | ✅ (L2_rel 1.55e-3, L∞ 3.02e-3, 0.75 s/iter en CPU) |
-| 3 | FNN-TE-QPINN | ✅ (L2_rel 1.82e-3, L∞ 3.06e-3, 9.14 s/iter = 12.2× CPU) |
-| 4 | QNN-TE-QPINN | ✅ (L2_rel 1.17, 9.69 s/iter = 12.9× CPU; QNN = la peor, como en el paper) |
-| 5 | Réplica, aporte propio, informe | pendiente |
+- Python 3.12.
+- CPU o GPU NVIDIA: 8 GB de RAM en CPU, 8 GB de VRAM en GPU.
+- Linux, macOS o Windows. En Colab no hay que preparar nada.

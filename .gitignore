@@ -16,18 +16,40 @@ venv/
 *.synctex.gz
 *.fls
 *.fdb_latexmk
+*.bcf
+*.blg
+*.run.xml
 
 # Editores / sistema
 .vscode/
 .idea/
 .DS_Store
 
-# Notas para agentes (no se versiona)
+# Configuración local de agentes (no se versiona)
 /AGENTS.md
 /.agents
+/skills-lock.json
 
-# Resultados anteriores a la re-corrida (respaldo local, no se versiona)
-/outputs_previos/
+# Salidas regenerables del cuaderno y respaldos locales
+/outputs/notebook/
+/outputs/previos/
+
+# Copias de trabajo del cuaderno
+*-Copy*.ipynb
+/QPINN_calor.ipynb
+
+# Notas y diagnósticos internos
+/observaciones.md/
+/diagnosticos/
+/scripts_figuras/celdas_notebook_figuras.md
+
+# Scripts operativos de las máquinas remotas
+/noche_corridas.sh
+/pull_resultados.sh
+/supervisar.sh
+/sync_repo.sh
 
 /Obsidian
 /references
+/PROCEDENCIA.md
+

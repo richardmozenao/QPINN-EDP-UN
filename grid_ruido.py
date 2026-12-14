@@ -9,7 +9,7 @@ se mide en horas de pared y el timeout por trabajo evita dejar colgado un
 entrenamiento que no avanza.
 
 Uso:
-    python grid_ruido.py --base outputs_ruido_lab --workers 4 --threads 4
+    python grid_ruido.py --base outputs/ruido_lab --workers 4 --threads 4
     python grid_ruido.py --device cuda --lam30-seeds 0-15 --lam10-seeds 0-7
 """
 from __future__ import annotations
@@ -37,7 +37,7 @@ def enteros(texto: str) -> list[int]:
 
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description="Grid pareado clásica/FNN-TE")
-    p.add_argument("--base", default="outputs_ruido_lab")
+    p.add_argument("--base", default="outputs/ruido_lab")
     p.add_argument("--models", default="classical,fnn_te")
     p.add_argument("--lam30-seeds", default="0-15")
     p.add_argument("--lam10-seeds", default="0-7")

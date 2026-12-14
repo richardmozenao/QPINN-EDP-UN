@@ -2,7 +2,7 @@
 referencia 1D como heatmap, sin modelos entrenados.
 
   - heat: referencia RK45 (método de líneas), igual que la Fig. 4 del paper.
-  - ou/fisher: solución analítica de reference_aporte.GRIDS.
+  - ou/fisher: solución analítica de edp.aporte_reference.GRIDS.
 
 Salidas en outputs/figuras/:
   fig04_<problema>_seed42_reference_exact_solution_heatmap.png

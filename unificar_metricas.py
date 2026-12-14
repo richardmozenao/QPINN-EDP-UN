@@ -1,8 +1,8 @@
 """Reúne todos los metrics.json del repositorio en un solo CSV.
 
 Uso:
-    python unificar_metricas.py metricas_todas.csv outputs outputs_barrido...
-    python unificar_metricas.py metricas_todas.csv            # raíces por defecto
+    python unificar_metricas.py outputs/metricas_todas.csv outputs/heat ...
+    python unificar_metricas.py outputs/metricas_todas.csv     # raíces por defecto
 
 Las filas duplicadas (misma configuración y mismo L2) se descartan: una misma
 ejecución puede estar copiada en dos directorios por comodidad.
@@ -15,8 +15,9 @@ import json
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent
-RAICES = ("outputs", "outputs_sens", "outputs_barrido", "outputs_fnn_n6_local",
-          "outputs_ruido", "outputs_ruido30", "outputs_ruido_lab")
+RAICES = ("outputs/heat", "outputs/sens", "outputs/barrido",
+          "outputs/fnn_n6_local", "outputs/ruido", "outputs/ruido30",
+          "outputs/ruido_lab")
 COLS = ["modelo", "problema", "lambda", "seed", "n_qubits", "n_layers",
         "n_params", "n_coloc", "device", "epochs", "final_loss", "l2_rel",
         "l_inf", "t_total_s", "s_iter", "evals", "fuente"]
@@ -46,7 +47,7 @@ def fila(m: dict, fuente: str) -> dict:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="CSV unificado de métricas")
-    ap.add_argument("salida", nargs="?", default="metricas_todas.csv")
+    ap.add_argument("salida", nargs="?", default="outputs/metricas_todas.csv")
     ap.add_argument("raices", nargs="*", default=list(RAICES))
     args = ap.parse_args(argv)
 

@@ -1,6 +1,7 @@
 """Figuras A y B: los tres modelos en una configuración concreta.
 
-Columnas = modelo, filas = pérdida, solución predicha y error absoluto.
+Columnas = modelo, filas = pérdida, solución predicha, error relativo L2 y
+error absoluto.
 Los artefactos (ckpt, loss.csv, metrics.json) se toman de un directorio de
 "staging" donde ya están renombrados como los espera train.py:
     <dir>/classical_seed{S}_ckpt.pt, <dir>/fnn_te_seed{S}_ckpt.pt, ...
@@ -20,11 +21,13 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402  (tras fijar el path del directorio)
 
-FILAS = ("Pérdida", "Solución predicha $u(t,x)$", "Error absoluto $|u_{ref}-u|$")
+FILAS = ("Pérdida", "Solución predicha $u(t,x)$",
+         "Error relativo $L_2$", "Error absoluto $|u_{ref}-u|$")
 
 
 def main() -> None:
@@ -44,9 +47,10 @@ def main() -> None:
     metrics = common.load_metrics("heat", args.seed)
     x, t = common.eval_axes(metrics)
     u_ref = common.reference("heat", metrics, x, t)
+    ref_norm = float(np.linalg.norm(np.ascontiguousarray(u_ref.T)))
 
     fig, axes = plt.subplots(len(FILAS), len(common.MODELS),
-                             figsize=(13.5, 8.3))
+                             figsize=(14.0, 11.2))
     for j, clave in enumerate(common.MODELS):
         model = common.load_model("heat", clave, metrics, seed=args.seed)
         u_pred = common.predict(model, x, t)
@@ -68,9 +72,13 @@ def main() -> None:
         common.heatmap_xy(axes[1, j], u_pred, t, x, common.CMAP_SOLUTION,
                           "", "$u$")
         axes[1, j].set_ylabel("x")
-        common.heatmap_xy(axes[2, j], err["abs_err"], t, x, common.CMAP_ERROR,
-                          "", "$|u_{ref}-u|$")
+        common.heatmap_xy(axes[2, j], err["abs_err"] / ref_norm, t, x,
+                          common.CMAP_ERROR, "",
+                          "$|u_{ref}-u|/\\|u_{ref}\\|_2$")
         axes[2, j].set_ylabel("x")
+        common.heatmap_xy(axes[3, j], err["abs_err"], t, x, common.CMAP_ERROR,
+                          "", "$|u_{ref}-u|$")
+        axes[3, j].set_ylabel("x")
 
     for i, texto in enumerate(FILAS):
         pos = axes[i, 0].get_position()

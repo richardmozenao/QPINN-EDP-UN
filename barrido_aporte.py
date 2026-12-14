@@ -11,7 +11,7 @@ sufijados por n, de forma **reanudable**:
   mejor esfuerzo con notify-send, registro en <outdir>/estado.txt y guardado
   del resumen <outdir>/barrido_resumen.csv.
 * Al final, el resumen incluye también las corridas oficiales previas que
-  apliquen (n=4 de outputs/ o outputs_aporte/ y la línea de referencia
+  apliquen (n=4 de outputs/heat/ o outputs/aporte/ y la línea de referencia
   classical), marcadas como "oficial_previo".
 
 Salidas por corrida (nombres inequívocos: modelo + qubits + semilla):
@@ -54,7 +54,7 @@ def parse_args(argv=None):
     p.add_argument("--lam", type=float, default=None,
                    help="λ_BC=λ_IC; se pasa a train.py (vacío = 100)")
     p.add_argument("--device", default="cuda", help="cuda en omarchy, cpu en local")
-    p.add_argument("--outdir", default="outputs_barrido")
+    p.add_argument("--outdir", default="outputs/barrido")
     p.add_argument("--force", action="store_true",
                    help="reentrena aunque el JSON de la corrida ya exista")
     return p.parse_args(argv)
@@ -96,7 +96,8 @@ def write_resumen(outdir, problem, seed, qubits, logfile):
         m = json.loads(p.read_text())
         if m.get("problem") == problem and m.get("seed") == seed:
             rows.append(fila(m, "barrido"))
-    oficial_dir = REPO / "outputs" if problem == "heat" else REPO / "outputs_aporte"
+    oficial_dir = (REPO / "outputs" / "heat" if problem == "heat"
+                   else REPO / "outputs" / "aporte")
     prefijo = "" if problem == "heat" else f"{problem}_"
     for model in ("classical", "fnn_te", "qnn_te"):
         p = oficial_dir / f"{prefijo}{model}_seed{seed}_metrics.json"

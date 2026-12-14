@@ -43,12 +43,12 @@ def main() -> None:
     ap.add_argument("--lam", type=float, default=30.0)
     ap.add_argument("--dir-datos", default=None,
                     help="directorio con los JSON pareados; por defecto"
-                         " outputs_ruido_lab/lam<lam>")
+                         " outputs/ruido_lab/lam<lam>")
     ap.add_argument("--outdir", default=str(OUT))
     args = ap.parse_args()
     OUT = Path(args.outdir)
     datos = Path(args.dir_datos) if args.dir_datos else \
-        REPO / "outputs_ruido_lab" / f"lam{int(args.lam)}"
+        REPO / "outputs" / "ruido_lab" / f"lam{int(args.lam)}"
     lam = args.lam
     pares = load_pairs(datos, lam)
     if not pares:

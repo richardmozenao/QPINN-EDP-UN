@@ -1,16 +1,23 @@
 """Referencia (numpy) de los problemas del aporte: solucion exacta en la
 rejilla densa de evaluacion, cuantificacion del truncamiento de dominio y
 cruce independiente con RK45 (metodo de lineas, mismo esquema que
-reference_rk45.py).
+edp/heat_reference.py).
 
-Convenio de formas identico a reference_rk45.py: u_ref[i, j] = u(t_i, x_j),
+Convenio de formas identico a edp/heat_reference.py: u_ref[i, j] = u(t_i, x_j),
 shape (nt, nx).
 """
+import sys
+from pathlib import Path
+
 import numpy as np
 from scipy.integrate import solve_ivp
 from scipy.special import erf
 
-from physics_aporte import (FISHER_A, FISHER_D, FISHER_R, FISHER_T_RANGE,
+REPO = Path(__file__).resolve().parents[1]
+if str(REPO) not in sys.path:  # permite ejecutar el archivo directamente
+    sys.path.insert(0, str(REPO))
+
+from edp.aporte_edp import (FISHER_A, FISHER_D, FISHER_R, FISHER_T_RANGE,
                             FISHER_V, FISHER_X_RANGE, OU_D, OU_M0, OU_THETA,
                             OU_T_RANGE, OU_V0, OU_X_RANGE)
 
