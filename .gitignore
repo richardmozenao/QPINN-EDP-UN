@@ -20,9 +20,6 @@ venv/
 *.blg
 *.run.xml
 *.sh
-!/scripts/correr_grid.sh
-!/scripts/incorporar_pares20.sh
-!/scripts/pull_resultados_lab.sh
 # Editores / sistema
 .vscode/
 .idea/
@@ -45,12 +42,6 @@ venv/
 /observaciones.md/
 /diagnosticos/
 /scripts/figuras/celdas_notebook_figuras.md
-
-# Scripts operativos de las máquinas remotas
-/scripts/noche_corridas.sh
-/scripts/pull_resultados.sh
-/scripts/supervisar.sh
-/scripts/sync_repo.sh
 
 /Obsidian
 /references
