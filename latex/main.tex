@@ -737,9 +737,9 @@ Datos & \texttt{outputs/metricas\_todas.csv}, \texttt{outputs/ruido\_lab/lam\{10
 \end{table}
 
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.42\textwidth]{../outputs/figuras/fig07_pares_heat_lambda30.png}
+\includegraphics[width=0.40\textwidth]{../outputs/figuras/fig07_pares_heat_lambda30.png}
 \caption{Los pares del contraste en ejes logarítmicos: cada número es una
 semilla con los dos modelos en condiciones idénticas. Círculos: $\lambda=30$
 (20 semillas), 19 por encima de la diagonal. Estrellas: $\lambda=10$
@@ -789,6 +789,17 @@ validó contra la solución analítica ($<10^{-6}$), con piso numérico de
 $\sim2\times10^{-5}$.
 \end{itemize}
 
+La Figura~\ref{fig:ref-heat} muestra la solución de referencia usada en todas
+las comparaciones.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.28\textwidth]{../outputs/figuras/fig04_heat_seed42_reference_exact_solution_heatmap.png}
+\caption{Solución de referencia del calor 1D (método de líneas + RK45,
+rejilla $401\times101$), validada contra la solución analítica ($<10^{-6}$).}
+\label{fig:ref-heat}
+\end{figure}
+
 \section{Conclusiones}
 
 \begin{enumerate}
@@ -815,12 +826,12 @@ favorable; la mejor ejecución global es $n=4$, semilla 6
 es plano en $n$ ($1{,}7$--$5{,}5\times10^{-2}$ para $n=2\ldots7$), no depende
 del tamaño del circuito y queda 56--180$\times$ por detrás de la mejor FNN-TE.
 Añadir qubits no corrige el mapeo entrenable a ángulos de rotación.
-\item \textbf{El límite de $n=7$ es de autograd.} La simulación cuántica ocupa
+\item \textbf{El límite de $n=7$ es de autograd.} El \emph{statevector} ocupa
 solo 2\,KB, pero el grafo de segundo orden con 2\,400 puntos agota una GPU de
-8\,GB. El cuello de botella es el entrenamiento, no el simulador.
+8\,GB: el cuello de botella es el entrenamiento, no el simulador.
 \end{enumerate}
 
-\renewcommand*{\bibfont}{\small}
+\renewcommand*{\bibfont}{\footnotesize}
 \emergencystretch=2em
 \printbibliography
 
