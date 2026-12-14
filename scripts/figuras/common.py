@@ -1,4 +1,4 @@
-"""Utilidades compartidas por los scripts de figuras 1D (scripts_figuras/).
+"""Utilidades compartidas por los scripts de figuras 1D (scripts/figuras/).
 
 Carga los checkpoints entrenados (outputs/heat/ para heat, outputs/aporte/
 para ou/fisher), reconstruye la rejilla densa de evaluación y la referencia
@@ -26,8 +26,8 @@ import torch
 # float64 obligatorio: los checkpoints se guardaron en float64 (AGENTS.md §3).
 torch.set_default_dtype(torch.float64)
 
-REPO = Path(__file__).resolve().parents[1]
-if str(REPO) not in sys.path:  # los scripts se lanzan desde scripts_figuras/
+REPO = Path(__file__).resolve().parents[2]
+if str(REPO) not in sys.path:  # los scripts se lanzan desde scripts/figuras/
     sys.path.insert(0, str(REPO))
 
 from ClassicalPinn import ClassicalPINN
@@ -54,11 +54,10 @@ PROBLEM_LABELS = {
 # solución usa un mapa divergente naranja-azul invertido (PuOr_r) — naranja
 # en u = +1 (calor) y azul/morado en u = -1 (frío), centrado en blanco para
 # que los signos de u se distingan de un vistazo — y el error un mapa
-# secuencial cálido amarillo-rojo sobre fondo claro.
-CMAP_SOLUTION = "PuOr_r"
-CMAP_ERROR = "YlOrRd"
-# Color de las curvas de pérdida: terracota cálida, coherente con el esquema.
-LOSS_COLOR = "#C44E25"
+# secuencial cálido amarillo-rojo sobre fondo claro. La paleta sólida se
+# comparte con fig07/fig10/fig12 desde paleta.py.
+from paleta import (CMAP_ERROR, CMAP_SOLUTION, LOSS_COLOR,  # noqa: E402
+                    C_CLASSICAL, C_FNN, C_QNN, C_NEUTRAL, GRID)
 
 
 def artifact_dir(problem: str) -> Path:

@@ -20,8 +20,8 @@ Salidas por corrida (nombres inequívocos: modelo + qubits + semilla):
   <outdir>/barrido_log.txt, estado.txt, barrido_resumen.csv
 
 Uso (la semilla, capas y epochs son los del benchmark: 42, 3, 150):
-  python barrido_aporte.py --problem heat --qubits 2,3,5,6 --device cuda
-  python barrido_aporte.py --epochs 5 --outdir /tmp/barrido_smoke   # humo
+  python scripts/barrido_aporte.py --problem heat --qubits 2,3,5,6 --device cuda
+  python scripts/barrido_aporte.py --epochs 5 --outdir /tmp/barrido_smoke   # humo
 """
 import argparse
 import json
@@ -31,7 +31,7 @@ import sys
 import time
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent
+REPO = Path(__file__).resolve().parents[1]
 FIELDS = ["problem", "n_qubits", "n_layers", "model", "seed", "epochs",
           "n_params", "final_loss", "l2_rel", "l_inf", "s_per_iter",
           "total_time_s", "device", "fuente"]

@@ -9,8 +9,8 @@ se mide en horas de pared y el timeout por trabajo evita dejar colgado un
 entrenamiento que no avanza.
 
 Uso:
-    python grid_ruido.py --base outputs/ruido_lab --workers 4 --threads 4
-    python grid_ruido.py --device cuda --lam30-seeds 0-19 --lam10-seeds 0-19
+    python scripts/grid_ruido.py --base outputs/ruido_lab --workers 4 --threads 4
+    python scripts/grid_ruido.py --device cuda --lam30-seeds 0-19 --lam10-seeds 0-19
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent
+REPO = Path(__file__).resolve().parents[1]
 
 
 def enteros(texto: str) -> list[int]:

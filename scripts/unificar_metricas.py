@@ -1,8 +1,8 @@
 """Reúne todos los metrics.json del repositorio en un solo CSV.
 
 Uso:
-    python unificar_metricas.py outputs/metricas_todas.csv outputs/heat ...
-    python unificar_metricas.py outputs/metricas_todas.csv     # raíces por defecto
+    python scripts/unificar_metricas.py outputs/metricas_todas.csv outputs/heat ...
+    python scripts/unificar_metricas.py outputs/metricas_todas.csv     # raíces por defecto
 
 Las filas duplicadas (misma configuración y mismo L2) se descartan: una misma
 ejecución puede estar copiada en dos directorios por comodidad.
@@ -14,7 +14,7 @@ import csv
 import json
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent
+REPO = Path(__file__).resolve().parents[1]
 RAICES = ("outputs/heat", "outputs/sens", "outputs/barrido",
           "outputs/fnn_n6_local", "outputs/ruido", "outputs/ruido30",
           "outputs/ruido_lab", "outputs/barrido_qubits_seeds")

@@ -5,8 +5,8 @@ los mismos que comparte con la FNN-TE. Reanudable: salta los trabajos cuyo
 metrics.json ya existe.
 
 Uso:
-    python grid_clasica.py --workers 2 --threads 3
-    python grid_clasica.py --lams 10,30 --seeds 0-3 --device cpu
+    python scripts/grid_clasica.py --workers 2 --threads 3
+    python scripts/grid_clasica.py --lams 10,30 --seeds 0-3 --device cpu
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent
+REPO = Path(__file__).resolve().parents[1]
 
 
 def lista(texto: str) -> list[int]:

@@ -6,8 +6,8 @@ resultado de los tests. Pensado para pegar en latex/main.tex sin hacer
 aritmética a mano.
 
 Uso:
-    python tabla_barrido_grid.py --dirs outputs/barrido_qubits_seeds
-    python tabla_barrido_grid.py --dirs outputs/barrido_qubits_seeds \
+    python scripts/tabla_barrido_grid.py --dirs outputs/barrido_qubits_seeds
+    python scripts/tabla_barrido_grid.py --dirs outputs/barrido_qubits_seeds \
         outputs/barrido_qubits_seeds/gpu --salida /tmp/tabla_qubits.tex
 """
 from __future__ import annotations

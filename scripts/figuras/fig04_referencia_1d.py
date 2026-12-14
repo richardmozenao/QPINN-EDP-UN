@@ -7,7 +7,7 @@ referencia 1D como heatmap, sin modelos entrenados.
 Salidas en outputs/figuras/:
   fig04_<problema>_seed42_reference_exact_solution_heatmap.png
 
-Uso: python scripts_figuras/fig04_referencia_1d.py [--problem all|heat|ou|fisher]
+Uso: python scripts/figuras/fig04_referencia_1d.py [--problem all|heat|ou|fisher]
 """
 import argparse
 from pathlib import Path

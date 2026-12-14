@@ -56,7 +56,7 @@ parciales y no entran en el test.
   **no** reinicia el reloj. Un trabajo solo arranca si su duración estimada
   (×1,35) cabe antes del deadline, y su timeout nunca pasa del deadline, así
   que la corrida no se extiende más allá de lo presupuestado.
-- **Supervisor**: `correr_grid.sh` relanza el orquestador hasta 20 veces si
+- **Supervisor**: `scripts/correr_grid.sh` relanza el orquestador hasta 20 veces si
   muere (OOM, excepción). Corre dentro de `tmux`, así que un corte de ssh no
   lo mata.
 - **Guarda de memoria, en dos capas**:
@@ -93,10 +93,10 @@ ssh lab 'tmux attach -t grid_qubits'     # Ctrl-b d para salir sin matarlo
 
 ```bash
 ssh lab 'cd ~/Work/QPINN-EDP-UN && tmux new-session -d -s grid_qubits -n cpu \
-  "bash correr_grid.sh grid_args_cpu.txt outputs/barrido_qubits_seeds 2>&1 | tee -a outputs/barrido_qubits_seeds/logs/supervisor_cpu.log"'
+  "bash scripts/correr_grid.sh scripts/grid_args_cpu.txt outputs/barrido_qubits_seeds 2>&1 | tee -a outputs/barrido_qubits_seeds/logs/supervisor_cpu.log"'
 # y, si toca, la ventana de GPU:
 ssh lab 'cd ~/Work/QPINN-EDP-UN && tmux new-window -t grid_qubits -n gpu \
-  "bash correr_grid.sh grid_args_gpu.txt outputs/barrido_qubits_seeds/gpu 2>&1 | tee -a outputs/barrido_qubits_seeds/gpu/logs/supervisor_gpu.log"'
+  "bash scripts/correr_grid.sh scripts/grid_args_gpu.txt outputs/barrido_qubits_seeds/gpu 2>&1 | tee -a outputs/barrido_qubits_seeds/gpu/logs/supervisor_gpu.log"'
 ```
 
 El deadline sigue siendo el mismo: si se relanza después de las 09:08, no
@@ -105,18 +105,18 @@ arranca nada (correcto: el presupuesto se agotó).
 ### Traer los resultados
 
 ```bash
-./pull_resultados_lab.sh          # JSON/CSV/PNG (sin logs)
-./pull_resultados_lab.sh --logs   # además, los logs por trabajo
+./scripts/pull_resultados_lab.sh          # JSON/CSV/PNG (sin logs)
+./scripts/pull_resultados_lab.sh --logs   # además, los logs por trabajo
 ```
 
 ## Análisis (cuando termine)
 
 ```bash
-./pull_resultados_lab.sh
-.venv/bin/python analizar_grid_qubits.py --dirs outputs/barrido_qubits_seeds
-.venv/bin/python analizar_grid_qubits.py --dirs outputs/barrido_qubits_seeds/gpu
+./scripts/pull_resultados_lab.sh
+.venv/bin/python scripts/analizar_grid_qubits.py --dirs outputs/barrido_qubits_seeds
+.venv/bin/python scripts/analizar_grid_qubits.py --dirs outputs/barrido_qubits_seeds/gpu
 # conjunto (bloquea por dispositivo+semilla, que es lo correcto aquí):
-.venv/bin/python analizar_grid_qubits.py \
+.venv/bin/python scripts/analizar_grid_qubits.py \
     --dirs outputs/barrido_qubits_seeds outputs/barrido_qubits_seeds/gpu
 ```
 

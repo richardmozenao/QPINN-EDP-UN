@@ -5,8 +5,8 @@ salta. Pensado para correr dentro de tmux en omarchy; un corte de SSH no lo
 detiene. El lock evita lanzar dos copias a la vez.
 
 Uso:
-    python correr_pares_20.py --dry-run
-    python correr_pares_20.py --device cuda
+    python scripts/correr_pares_20.py --dry-run
+    python scripts/correr_pares_20.py --device cuda
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent
+REPO = Path(__file__).resolve().parents[1]
 BASE = REPO / "outputs" / "ruido_lab"
 LAMS = (30, 10)
 SEEDS = tuple(range(20))

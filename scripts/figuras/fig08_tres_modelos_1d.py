@@ -7,7 +7,7 @@ Los artefactos (ckpt, loss.csv, metrics.json) se toman de un directorio de
     <dir>/classical_seed{S}_ckpt.pt, <dir>/fnn_te_seed{S}_ckpt.pt, ...
 
 Uso:
-    python scripts_figuras/fig08_tres_modelos_1d.py \
+    python scripts/figuras/fig08_tres_modelos_1d.py \
         --stage /tmp/opencode/stage_paper --seed 42 \
         --titulo "n=6, lambda=10, semilla 42 (config del paper)" \
         --salida fig08_heat_n6_lam10.png

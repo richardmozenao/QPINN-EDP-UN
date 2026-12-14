@@ -220,7 +220,7 @@ saturación (empeora con 2 qubits, satura desde 4).
 9. **Bala de conclusiones** — "el óptimo de la FNN no está en el $n$ del
    paper" pasa a "el error satura en $n\approx4$".
 
-`outputs/metricas_todas.csv` regenerado con `unificar_metricas.py`: **205
+`outputs/metricas_todas.csv` regenerado con `scripts/unificar_metricas.py`: **205
 filas**, 77 nuevas del grid (81 JSONs: 58 cpu + 21 gpu + 2 cpu2; 4 de la
 calibración GPU-42 son idénticas bit a bit a las del barrido inicial y el
 deduplicador las une), 0 filas perdidas

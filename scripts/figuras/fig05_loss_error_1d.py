@@ -7,7 +7,7 @@ Matriz 3 filas (PINN clásico, FNN-TE-QPINN, QNN-TE-QPINN) x 2 columnas:
 Salidas en outputs/figuras/:
   fig05_<problema>_seed42_3models_loss_and_abs_error_heatmaps.png
 
-Uso: python scripts_figuras/fig05_loss_error_1d.py [--problem all|heat|ou|fisher]
+Uso: python scripts/figuras/fig05_loss_error_1d.py [--problem all|heat|ou|fisher]
 """
 import argparse
 from pathlib import Path

@@ -6,12 +6,13 @@ marca la mejor de cada arquitectura. El eje x es logaritmico porque la clasica
 usa ~30 veces mas parametros que la FNN-TE.
 
 Lee metricas_todas.csv. Uso:
-    python scripts_figuras/fig10_resumen_aporte.py
+    python scripts/figuras/fig10_resumen_aporte.py
 """
 from __future__ import annotations
 
 import argparse
 import csv
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -20,15 +21,15 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.ticker import FixedFormatter, FixedLocator, NullFormatter
 
-REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paleta import C_CLASSICAL, C_FNN, C_NEUTRAL, C_QNN, GRID  # noqa: E402
+
+REPO = Path(__file__).resolve().parents[2]
 OUT = REPO / "outputs" / "figuras"
 CSV = REPO / "outputs" / "metricas_todas.csv"
 
-# Paleta calida/fria coherente con las demas figuras del informe.
-C_CLS = "#B5441E"   # clasica: terracota
-C_FNN = "#1F6F9E"   # FNN-TE: azul
-C_QNN = "#6B4C9A"   # QNN-TE: morado
-GRID = "#E3E3E3"
+# Paleta única del informe (paleta.py).
+C_CLS = C_CLASSICAL
 
 plt.rcParams.update({
     "font.family": "DejaVu Sans",
@@ -78,7 +79,7 @@ def main() -> None:
                                     ("qnn_te", C_QNN, "QNN-TE-QPINN")):
         xs = [int(r["n_params"]) for r in heat if r["modelo"] == modelo]
         ys = [float(r["l2_rel"]) for r in heat if r["modelo"] == modelo]
-        ax.scatter(xs, ys, s=16, color=color, alpha=0.35, linewidth=0,
+        ax.scatter(xs, ys, s=17, color=color, alpha=0.45, linewidth=0,
                    zorder=2, label=etiqueta)
 
     mejores = {}
@@ -115,7 +116,7 @@ def main() -> None:
                label=f"FNN-TE · {fmt_es(float(mejores['fnn_te']['l2_rel']))}"),
         Line2D([], [], marker="o", ls="", color=C_QNN, ms=5,
                label=f"QNN-TE · {fmt_es(float(mejores['qnn_te']['l2_rel']))}"),
-        Line2D([], [], marker="*", ls="", color="#777777", ms=8,
+        Line2D([], [], marker="*", ls="", color=C_NEUTRAL, ms=8,
                label="mejor ejecución"),
     ], loc="upper right", handletextpad=0.3, labelspacing=0.2, borderpad=0.1)
 

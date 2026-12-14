@@ -1,6 +1,6 @@
 """Analisis del grid n x semilla (FNN-TE): separa el efecto de n del de semilla.
 
-Lee los `*_metrics.json` (o el `resumen.csv`) que deja `grid_qubits_seeds.py` y
+Lee los `*_metrics.json` (o el `resumen.csv`) que deja `scripts/grid_qubits_seeds.py` y
 responde la pregunta del barrido con la semilla como factor de bloqueo:
 
 1. Distribucion por n (N, mediana, min, max, IQR).
@@ -12,8 +12,8 @@ responde la pregunta del barrido con la semilla como factor de bloqueo:
    hay pocas semillas).
 
 Uso:
-    python analizar_grid_qubits.py --dirs outputs/barrido_qubits_seeds
-    python analizar_grid_qubits.py --dirs outputs/barrido_qubits_seeds outputs/barrido_qubits_seeds/gpu
+    python scripts/analizar_grid_qubits.py --dirs outputs/barrido_qubits_seeds
+    python scripts/analizar_grid_qubits.py --dirs outputs/barrido_qubits_seeds outputs/barrido_qubits_seeds/gpu
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from pathlib import Path
 
 import numpy as np
 
-REPO = Path(__file__).resolve().parents[0]
+REPO = Path(__file__).resolve().parents[1]
 
 
 def cargar(dirs: list[Path]) -> list[dict]:

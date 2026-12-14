@@ -93,8 +93,8 @@
       \strng{authornamehash}{9603ac9b7ea85ef4d4dbc7a00eb781c2}
       \strng{authorfullhash}{9603ac9b7ea85ef4d4dbc7a00eb781c2}
       \strng{authorfullhashraw}{9603ac9b7ea85ef4d4dbc7a00eb781c2}
-      \field{sortinit}{2}
-      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{sortinit}{3}
+      \field{sortinithash}{ad6fe7482ffbd7b9f99c9e8b5dccd3d7}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{note}{Commit acd85a0}
@@ -138,8 +138,8 @@
       \strng{authorfullhash}{7aafab4bd986ca06b518fb0fb7c65d33}
       \strng{authorfullhashraw}{7aafab4bd986ca06b518fb0fb7c65d33}
       \field{extraname}{1}
-      \field{sortinit}{3}
-      \field{sortinithash}{ad6fe7482ffbd7b9f99c9e8b5dccd3d7}
+      \field{sortinit}{4}
+      \field{sortinithash}{9381316451d1b9788675a07e972a12a7}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{journaltitle}{Scientific Reports}
@@ -180,8 +180,8 @@
       \strng{authorfullhash}{7aafab4bd986ca06b518fb0fb7c65d33}
       \strng{authorfullhashraw}{7aafab4bd986ca06b518fb0fb7c65d33}
       \field{extraname}{2}
-      \field{sortinit}{4}
-      \field{sortinithash}{9381316451d1b9788675a07e972a12a7}
+      \field{sortinit}{5}
+      \field{sortinithash}{20e9b4b0b173788c5dace24730f47d8c}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{title}{te-qpinns: Trainable Embedding Quantum Physics Informed Neural Networks}
@@ -234,8 +234,8 @@
       \strng{authorfullhash}{fe4fc4fe540f57b91027a6590221c6a1}
       \strng{authorfullhashraw}{fe4fc4fe540f57b91027a6590221c6a1}
       \field{extraname}{2}
-      \field{sortinit}{5}
-      \field{sortinithash}{20e9b4b0b173788c5dace24730f47d8c}
+      \field{sortinit}{6}
+      \field{sortinithash}{b33bc299efb3c36abec520a4c896a66d}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{journaltitle}{arXiv preprint arXiv:2602.09291}

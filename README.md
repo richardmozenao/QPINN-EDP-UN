@@ -50,6 +50,19 @@ Solo para regenerar artefactos. El cuaderno no los necesita.
 .venv/bin/python train.py --model classical --epochs 150
 ```
 
+Los scripts auxiliares viven en `scripts/`:
+
+- `scripts/figuras/`: generación de las figuras del informe.
+- `scripts/*.py`: grids, barridos, análisis y unificación de métricas (`unificar_metricas.py`, `barrido_aporte.py`, `grid_qubits_seeds.py`, `grid_ruido.py`, `grid_clasica.py`, `correr_pares_20.py`, `analizar_grid_qubits.py`, `tabla_barrido_grid.py`).
+- `scripts/grid_args_*.txt` y `scripts/*.sh`: configuración y lanzadores de los grids.
+
+Ejemplo:
+
+```bash
+.venv/bin/python scripts/unificar_metricas.py outputs/metricas_todas.csv
+.venv/bin/python scripts/figuras/fig07_pares_1d.py --lam 30
+```
+
 Todo lo que generan queda bajo `outputs/`, con una subcarpeta por experimento.
 
 ## Requisitos

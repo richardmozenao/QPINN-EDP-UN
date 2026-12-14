@@ -8,11 +8,12 @@ magnitud que separan a la QNN (no incluida aquí).
 Por defecto superpone dos campañas: lambda=30 (círculos) y lambda=10
 (estrellas), ambas con n=6, L=3 y la misma máquina.
 
-Uso: python scripts_figuras/fig07_pares_1d.py
+Uso: python scripts/figuras/fig07_pares_1d.py
 """
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import sys
 from pathlib import Path
@@ -23,7 +24,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.ticker import FixedFormatter, FixedLocator, LogLocator, NullFormatter
 
-REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paleta import C_CLASSICAL, C_FNN, GRID  # noqa: E402
+
+REPO = Path(__file__).resolve().parents[2]
 OUT = REPO / "outputs" / "figuras"
 
 
@@ -37,6 +41,22 @@ def load_pairs(datos: Path, lam: float) -> list[tuple[int, float, float]]:
         pares.setdefault(int(m["seed"]), {})[m["model"]] = float(m["l2_rel"])
     return [(s, v["classical"], v["fnn_te"]) for s, v in sorted(pares.items())
             if "classical" in v and "fnn_te" in v]
+
+
+def load_seed42(csv_path: Path) -> tuple[int, float, float] | None:
+    """Par de la semilla 42 (config. de referencia, lambda=10, n=6) del CSV."""
+    vals: dict[str, float] = {}
+    with csv_path.open() as fh:
+        for r in csv.DictReader(fh):
+            if (r["problema"] == "heat" and r["seed"] == "42"
+                    and r["modelo"] in ("classical", "fnn_te")
+                    and abs(float(r["lambda"]) - 10.0) < 1e-12
+                    and r["n_coloc"] == "2400"
+                    and r["fuente"].startswith("outputs/heat/")):
+                vals[r["modelo"]] = float(r["l2_rel"])
+    if "classical" in vals and "fnn_te" in vals:
+        return 42, vals["classical"], vals["fnn_te"]
+    return None
 
 
 # Desplazamientos de las etiquetas de semilla para que no se pisen entre sí.
@@ -95,28 +115,43 @@ def main() -> None:
     ax.plot(lim, lim, ls="--", lw=1.0, color="0.45", zorder=1,
             label="empate ($L_2$ iguales)")
     # zona donde gana cada modelo, sombreada suave
-    ax.fill_between(lim, lim, [lim[1]] * 2, color="#C44E25", alpha=0.06, zorder=0)
-    ax.fill_between(lim, [lim[0]] * 2, lim, color="#2E6F9E", alpha=0.06, zorder=0)
+    ax.fill_between(lim, lim, [lim[1]] * 2, color=C_CLASSICAL, alpha=0.06, zorder=0)
+    ax.fill_between(lim, [lim[0]] * 2, lim, color=C_FNN, alpha=0.06, zorder=0)
 
     ax.scatter([p[1] for p in pares], [p[2] for p in pares], s=42,
-               color="#C44E25", edgecolor="black", linewidth=0.5,
+               color=C_CLASSICAL, edgecolor="black", linewidth=0.5,
                zorder=3, label=rf"$\lambda={lam:.0f}$ ({len(pares)} semillas)")
     for s, c, f in pares:
         ax.annotate(str(s), (c, f), fontsize=5.5, xytext=(3, 3),
                     textcoords="offset points", color="0.5", zorder=5)
     if pares_extra:
         ax.scatter([p[1] for p in pares_extra], [p[2] for p in pares_extra],
-                   s=130, marker="*", color="#2E6F9E", edgecolor="black",
+                   s=130, marker="*", color=C_FNN, edgecolor="black",
                    linewidth=0.4, zorder=4,
                    label=rf"$\lambda={extra:.0f}$ ({len(pares_extra)} semillas)")
         for s, c, f in pares_extra:
             ax.annotate(str(s), (c, f), fontsize=6.2,
                         xytext=OFFSETS_LAM10.get(s, (3, -8)),
-                        textcoords="offset points", color="#0E4A7A",
+                        textcoords="offset points", color="#1C4A6B",
                         fontweight="bold", zorder=5.5,
                         bbox=dict(fc="white", ec="none", alpha=0.78,
                                   pad=0.2))
 
+    # Semilla 42: configuración de referencia (lambda=10, n=6), fuera de los
+    # 20 pares. Se marca aparte para no alterar el recuento 14/20.
+    sem42 = load_seed42(REPO / "outputs" / "metricas_todas.csv")
+    if sem42 is not None and (abs(lam - 10.0) < 1e-12
+                              or abs(extra - 10.0) < 1e-12):
+        _, c42, f42 = sem42
+        ax.scatter([c42], [f42], s=240, marker="*", color=C_FNN,
+                   edgecolor="black", linewidth=0.9, zorder=6)
+        ax.annotate("42", (c42, f42), xytext=(30, -28),
+                    textcoords="offset points", fontsize=7,
+                    fontweight="bold", color="#1C4A6B", zorder=7,
+                    arrowprops=dict(arrowstyle="-", lw=0.6,
+                                    color="#1C4A6B", shrinkA=0, shrinkB=3),
+                    bbox=dict(fc="white", ec="#1C4A6B", lw=0.5,
+                              alpha=0.95, pad=0.2))
 
     ax.set_xscale("log")
     ax.set_yscale("log")
@@ -135,7 +170,7 @@ def main() -> None:
     ax.set_xlabel(r"$L_2$ relativo, PINN clásica", labelpad=2)
     ax.set_ylabel(r"$L_2$ relativo, FNN-TE-QPINN")
     ax.set_aspect("equal")
-    ax.grid(True, which="both", ls=":", lw=0.4, color="0.85")
+    ax.grid(True, which="both", ls=":", lw=0.4, color=GRID)
     ax.text(0.03, 0.97, "gana la clásica", transform=ax.transAxes,
             ha="left", va="top", fontsize=9, color="#7A2E14")
     ax.text(0.97, 0.03, "gana la FNN-TE", transform=ax.transAxes,

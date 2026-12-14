@@ -11,7 +11,7 @@ Filas (de arriba abajo, etiquetadas al margen izquierdo):
 Salida en outputs/figuras/:
   fig02_<problema>_seed42_3models_loss_solution_errors.png
 
-Uso: python scripts_figuras/fig02_modelos_1d.py [--problem all|heat|ou|fisher]
+Uso: python scripts/figuras/fig02_modelos_1d.py [--problem all|heat|ou|fisher]
 """
 import argparse
 from pathlib import Path

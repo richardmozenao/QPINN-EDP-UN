@@ -1,7 +1,7 @@
 """Grid (n de qubits) x (semilla) para la FNN-TE, pensado para correr horas.
 
-Complementa `barrido_aporte.py` (que barre n a una sola semilla) y
-`grid_ruido.py` (que barre semillas a un solo n). Aqui se barren las dos
+Complementa `scripts/barrido_aporte.py` (que barre n a una sola semilla) y
+`scripts/grid_ruido.py` (que barre semillas a un solo n). Aqui se barren las dos
 dimensiones a la vez para poder separar el efecto de n del efecto de la
 realizacion aleatoria.
 
@@ -23,13 +23,13 @@ Diseno:
 
 Uso tipico (dentro de tmux en lab):
 
-    python grid_qubits_seeds.py --qubits 2-7 --seeds 0-5,42 \
+    python scripts/grid_qubits_seeds.py --qubits 2-7 --seeds 0-5,42 \
         --workers 8 --threads 3 --budget-h 9.5 \
         --outdir outputs/barrido_qubits_seeds
 
 Prueba en seco (no entrena, imprime el plan):
 
-    python grid_qubits_seeds.py --qubits 2-7 --seeds 0-2 --dry-run
+    python scripts/grid_qubits_seeds.py --qubits 2-7 --seeds 0-2 --dry-run
 """
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ from collections import deque
 from datetime import datetime
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent
+REPO = Path(__file__).resolve().parents[1]
 FIELDS = ["model", "problem", "n_qubits", "n_layers", "lam", "seed",
           "n_params", "n_collocation_total", "epochs", "final_loss",
           "l2_rel", "l_inf", "total_time_s", "device", "fuente"]
