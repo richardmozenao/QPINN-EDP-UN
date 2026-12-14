@@ -429,8 +429,8 @@ en la FNN-TE ese paso lo hace la red densa con $\pi\tanh(\cdot)$.}
 
 \begin{table}[htbp]
 \centering
-\caption{Configuración del trabajo de referencia frente a la implementación. ``Estado'' indica si el
-elemento se reproduce tal cual o si fue reducido para el equipo disponible.}
+\caption{Configuración del trabajo de referencia frente a la implementación. ``Estado'' indica si se
+reproduce tal cual, si se ajusta o barre, o si no hay dato en la referencia.}
 \label{tab:config}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -446,7 +446,7 @@ Embedding clásico (FNN-TE) & FNN de 2 capas $\times$ 10 neuronas, \texttt{Tanh}
 Circuito variacional & Ansatz eficiente en hardware, codificación $R_y$ y observable $\bigotimes_k Z_k$ & Misma estructura en \texttt{QNN\_TE\_QPINN.py} & Igual \\
 Precisión numérica & \texttt{float64}, expectativas analíticas (sin \texttt{shots}) & Idéntico & Igual \\
 Qubits y capas & 6 qubits (máximo de 8 qubits / 20 capas) & 3 capas fijas; barrido de $n=2\ldots7$ & Barrido completo \\
-Puntos de colocación & No reportados en 1D (125\,000 en 2D) & 2\,400 puntos & Reducido \\
+Puntos de colocación & No reportado (en 1D) & 2\,400 puntos & Sin dato \\
 Peso $\lambda$ (BC e IC) & No reportado & Barrido sobre $\{10, 30, 100, 300, 1000\}$; 10 y 30 en la mayoría de las ejecuciones & Ajustado \\
 \bottomrule
 \end{tabular}
@@ -458,9 +458,9 @@ previo: se barrió sobre $\{10, 30, 100, 300, 1000\}$ y la mayoría de las 205
 ejecuciones usa $\lambda=10$ (142) o $\lambda=30$ (55). $\lambda=10$ resultó el
 mejor para los tres modelos y es el que fija la configuración de referencia
 (Sección~\ref{sec:lambda}); $\lambda=30$ es el que usa el contraste pareado.
-Los puntos de colocación quedaron en 2\,400 en todas las ejecuciones
-comparables, ya que resultaron ser una palanca menor que $\lambda$ (variar de
-2\,400 a 50\,000 mejora el error solo 1,8$\times$ a 20$\times$ el costo).
+Los puntos de colocación no están reportados (en 1D); se fijaron en 2\,400 en
+todas las ejecuciones comparables, palanca menor que $\lambda$ (de 2\,400 a
+50\,000 mejora el error 1,8$\times$ a 20$\times$ el costo).
 
 \subsection{La ejecución más cercana a la configuración de referencia}
 
@@ -902,11 +902,12 @@ mismo dispositivo; son dos $\lambda$ y el del artículo no se conoce.
 \begin{itemize}
 \item \textbf{Simulador.} Todo corre en CPU/GPU con \texttt{default.qubit} en
 \texttt{float64} y expectativas analíticas. El coste tiene dos componentes que
-escalan distinto. En \textbf{tiempo}, lo que se duplica por qubit es el estado
-que atraviesa cada compuerta; medido como tiempo de pared por evaluación de
-L-BFGS en la FNN-TE (GPU, misma configuración), pasó de 0,155\,s con $n=2$ a
-0,487\,s con $n=7$ ---cocientes sucesivos 1,41, 1,31, 1,19, 1,19 y 1,19, media
-geométrica $\approx1{,}25$---. El tiempo total de una ejecución creció solo
+escalan distinto. En \textbf{tiempo}, el coste por evaluación no se duplica por
+qubit: las amplitudes que recorre cada compuerta sí ($2^n$), pero el tiempo de
+pared por evaluación de L-BFGS en la FNN-TE (GPU, misma configuración) pasó de
+0,155\,s con $n=2$ a 0,487\,s con $n=7$ ---cocientes 1,41, 1,31, 1,19, 1,19 y
+1,19, media geométrica $\approx1{,}25$---. El tiempo total de una ejecución
+creció solo
 $3\times$ (9,1 min a 27,4 min) porque el número de evaluaciones bajó de 3\,523
 a 3\,377. La QNN-TE sigue la misma tendencia hasta $n=6$ (1,20--1,48$\times$
 por qubit); el salto a 7,2$\times$ en $n=7$ es el coste de particionar el
@@ -927,9 +928,9 @@ de 8 la misma semilla pasó de $5{,}248\times10^{-4}$ a
 $1{,}638\times10^{-3}$ ($3{,}1\times$ peor). Esa sensibilidad es parte del
 objeto de estudio, no un defecto de la implementación: por eso las ejecuciones
 con contención de CPU se excluyen de los contrastes.
-\item \textbf{Puntos de colocación.} Se usaron 2\,400 en lugar de los 125\,000
-del caso 2D; en 1D los autores no los reportan. Subirlos a 50\,000
-mejora el error solo 1,8$\times$ a 20$\times$ el costo.
+\item \textbf{Puntos de colocación.} No reportado (en 1D) por los autores. Se
+fijaron en 2\,400; subirlos a 50\,000 mejora el error solo 1,8$\times$ a
+20$\times$ el costo.
 \item \textbf{Referencia.} RK45 con \texttt{rtol}$=10^{-10}$,
 \texttt{atol}$=10^{-12}$ y 401 puntos espaciales; validada contra la solución
 analítica ($<10^{-6}$), con piso numérico de $\sim2\times10^{-5}$.
