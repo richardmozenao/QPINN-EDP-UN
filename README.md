@@ -1,5 +1,7 @@
 # QPINN-EDP-UN
 
+El informe con la metodología, los resultados y las conclusiones está en [informe.pdf](informe.pdf).
+
 Réplica de Tran et al. (2026) para la ecuación del calor 1D con tres modelos: PINN clásica,
 FNN-TE-QPINN y QNN-TE-QPINN.
 

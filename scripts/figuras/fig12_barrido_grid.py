@@ -12,7 +12,7 @@ tienen la trayectoria completa n=2..6.
 (b) cuántos bloques gana cada n (solo n=2..6 completos).
 
 Uso:
-    python scripts_figuras/fig12_barrido_grid.py
+    python scripts/figuras/fig12_barrido_grid.py
 """
 from __future__ import annotations
 
