@@ -53,6 +53,7 @@ Solo para regenerar artefactos. El cuaderno no los necesita.
 Los scripts auxiliares viven en `scripts/`:
 
 - `scripts/figuras/`: generación de las figuras del informe.
+- `scripts/repro_utils.py`: utilidades que usa el cuaderno (localizar la raíz, leer métricas, ejecutar scripts).
 - `scripts/*.py`: grids, barridos, análisis y unificación de métricas (`unificar_metricas.py`, `barrido_aporte.py`, `grid_qubits_seeds.py`, `grid_ruido.py`, `grid_clasica.py`, `correr_pares_20.py`, `analizar_grid_qubits.py`, `tabla_barrido_grid.py`).
 - `scripts/grid_args_*.txt` y `scripts/*.sh`: configuración y lanzadores de los grids.
 
@@ -68,5 +69,5 @@ Todo lo que generan queda bajo `outputs/`, con una subcarpeta por experimento.
 ## Requisitos
 
 - Python 3.12.
-- CPU o GPU NVIDIA: 8 GB de RAM en CPU, 8 GB de VRAM en GPU.
+- CPU o GPU NVIDIA: 8 GB de RAM disponibles en CPU, 8 GB de VRAM en GPU.
 - Linux, macOS o Windows. En Colab no hay que preparar nada.
