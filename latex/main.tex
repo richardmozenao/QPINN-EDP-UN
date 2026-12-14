@@ -78,17 +78,30 @@ capacidad; si no, de optimización.
 
 \section{Modelo y métodos}
 
-Para paralelizar la mayor parte del trabajo, las ejecuciones se distribuyeron
-entre tres equipos: el portátil local, con procesador Intel Core i5-1245U
-(12 hilos, 19\,GB de RAM); un equipo con GPU NVIDIA GeForce RTX 3070
-(8\,GB de VRAM); y una estación de trabajo con procesador Intel Core i9-14900
-(14.ª generación, 32 hilos, 62\,GB de RAM) y GPU NVIDIA RTX 2000 Ada
-(16\,GB de VRAM). Las ejecuciones en CPU se
-repartieron entre el i5 y el i9, y las de GPU entre la RTX 3070 y la RTX 2000
-Ada. En total se hicieron 205 entrenamientos (136 en CPU y 69 en GPU), con una
-duración media de 46\,min (mediana 20\,min), unas 157\,h de cómputo acumulado;
-esa duración es la razón por la que se paralelizó y se usaron todos los
-dispositivos a la vez.
+Los tres modelos resuelven la ecuación del calor unidimensional
+\begin{equation}
+\partial_t u = \alpha\,\partial_{xx} u,
+\qquad x\in[-1,1],\quad t\in[0,1],\quad
+\alpha=\frac{0{,}01}{\pi},
+\label{eq:calor}
+\end{equation}
+con condiciones de frontera de Dirichlet homogéneas,
+$u(-1,t)=u(1,t)=0$, y condición inicial
+$u(x,0)=\sin(\pi x)$. La solución exacta de referencia es
+$u(x,t)=e^{-\alpha\pi^2 t}\sin(\pi x)$.
+
+Cada modelo se entrenó minimizando
+$\mathcal{L}=\mathcal{L}_{PDE}+\lambda(\mathcal{L}_{BC}+\mathcal{L}_{IC})$
+en 2\,400 puntos de colocación (2\,000 interiores, 200 de frontera y 200
+iniciales), con 150 iteraciones de L-BFGS y búsqueda de línea
+\texttt{strong\_wolfe} en precisión \texttt{float64}. El residuo
+$\partial_t u-\alpha\,\partial_{xx}u$ se evaluó con diferenciación automática
+de segundo orden. Salvo donde se indica otro valor, se usó $\lambda=10$.
+
+Las ejecuciones se repartieron entre un portátil Intel i5-1245U, un equipo con
+GPU RTX 3070 (8\,GB) y una estación Intel i9-14900 con GPU RTX 2000 Ada
+(16\,GB): 205 entrenamientos en total (136 en CPU y 69 en GPU), unas 157\,h de
+cómputo acumulado.
 
 Para la PINN se tomó como referencia el repositorio de Dagrada \cite{dagrada_basic_pinn}. Para la variante cuántica se siguió el enfoque de Berger et al. \cite{berger2025_te_qpinns}, cuya implementación es pública \cite{berger2025_te_qpinns_repo}. El diseño del circuito auxiliar del embedding cuántico (QNN-TE) se contrastó además con el del trabajo previo de los mismos autores \cite{tran2026_x_te_qpinns}, que es donde se describe la arquitectura de embedding ``fully quantum'' \cite{tran2026_te_qpinns}.
 
