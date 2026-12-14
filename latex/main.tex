@@ -468,9 +468,20 @@ coincide hasta la cuarta cifra con el reportado: 0,9314 frente a 0,9315
 Sección~\ref{sec:discusion} analiza qué implica esto para la afirmación del
 artículo.
 
+La Figura~\ref{fig:ref-heat} muestra la solución de referencia usada en todas
+las comparaciones.
+
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.72\textwidth]{../outputs/figuras/fig08_heat_n6_lam10.png}
+\includegraphics[width=0.60\textwidth]{../outputs/figuras/fig04_heat_seed42_reference_exact_solution_heatmap.png}
+\caption{Solución de referencia del calor 1D (método de líneas + RK45,
+rejilla $401\times101$), validada contra la solución analítica ($<10^{-6}$).}
+\label{fig:ref-heat}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{../outputs/figuras/fig08_heat_n6_lam10.png}
 
 \caption{La configuración de referencia ($n=6$, $L=3$, $\lambda=10$, semilla 42).
 Cuatro filas: pérdida total por evaluación de L-BFGS, solución predicha
@@ -581,7 +592,7 @@ ejecuciones de la FNN-TE.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.58\textwidth]{../outputs/figuras/fig12_barrido_grid.png}
+\includegraphics[width=0.66\textwidth]{../outputs/figuras/fig12_barrido_grid.png}
 \caption{Barrido de qubits de la FNN-TE ($\lambda=10$, $L=3$) con las 110
 ejecuciones del CSV; $N$ bajo cada $n$ es el total. Los círculos llenos y
 líneas grises unen los 8 bloques completos ($n=2\ldots6$; $n=7$, 7 bloques) y
@@ -739,7 +750,7 @@ Datos & \texttt{outputs/metricas\_todas.csv}, \texttt{outputs/ruido\_lab/lam\{10
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.40\textwidth]{../outputs/figuras/fig07_pares_heat_lambda30.png}
+\includegraphics[width=0.50\textwidth]{../outputs/figuras/fig07_pares_heat_lambda30.png}
 \caption{Los pares del contraste en ejes logarítmicos: cada número es una
 semilla con los dos modelos en condiciones idénticas. Círculos: $\lambda=30$
 (20 semillas), 19 por encima de la diagonal. Estrellas: $\lambda=10$
@@ -788,17 +799,6 @@ puntos de colocación en 1D; se fijaron en 2\,400 (50\,000 mejora el error solo
 validó contra la solución analítica ($<10^{-6}$), con piso numérico de
 $\sim2\times10^{-5}$.
 \end{itemize}
-
-La Figura~\ref{fig:ref-heat} muestra la solución de referencia usada en todas
-las comparaciones.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.28\textwidth]{../outputs/figuras/fig04_heat_seed42_reference_exact_solution_heatmap.png}
-\caption{Solución de referencia del calor 1D (método de líneas + RK45,
-rejilla $401\times101$), validada contra la solución analítica ($<10^{-6}$).}
-\label{fig:ref-heat}
-\end{figure}
 
 \section{Conclusiones}
 
