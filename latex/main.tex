@@ -470,7 +470,7 @@ artículo.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.90\textwidth]{../outputs/figuras/fig08_heat_n6_lam10.png}
+\includegraphics[width=0.72\textwidth]{../outputs/figuras/fig08_heat_n6_lam10.png}
 
 \caption{La configuración de referencia ($n=6$, $L=3$, $\lambda=10$, semilla 42).
 Cuatro filas: pérdida total por evaluación de L-BFGS, solución predicha
@@ -566,24 +566,60 @@ trabajo que depende de un hiperparámetro que el artículo omite.
 
 \FloatBarrier
 
-\section{Aporte propio}
+\section{Aporte propio: efecto del número de qubits}
 \label{sec:aporte}
-
-El aporte de este trabajo es el barrido del número de qubits. La
-Figura~\ref{fig:barrido-grid} resume el barrido con 8 semillas por $n$: la
-FNN-TE mejora de $n=2$ a $n\approx4$ y a partir de ahí satura, mientras que
-añadir qubits no mejora a la QNN-TE (Sección~\ref{sec:qubits}).
-
-\subsection{Efecto del número de qubits en el error}
 \label{sec:qubits}
 
-Se barrió $n=2,\dots,7$ con $\lambda=10$ y $L=3$. Para separar el efecto
-del número de qubits del de la realización aleatoria se usaron \textbf{8
-bloques de semilla} completos en $n=2\ldots6$ (7 con $n=7$): semillas 0--4 y
-42 en CPU y 100, 101 en GPU, cada bloque entero en un solo dispositivo. La
-semilla 42 corre en ambos dispositivos solo como calibración (a igual semilla,
-CPU y GPU difieren entre 1\,\% y 37\,\% según $n$), y el análisis bloquea
-por semilla.
+El aporte de este trabajo contrasta dos hipótesis con un barrido de
+$n=2,\ldots,7$ a $\lambda=10$ y $L=3$: si añadir qubits mejora el error, el
+modelo estaba limitado en capacidad; si el error se estanca, el límite está en
+la representación o en el entrenamiento. Para separar el efecto de $n$ del de
+la realización aleatoria se usaron 8 bloques de semilla completos en
+$n=2\ldots6$ (7 con $n=7$), cada bloque en un solo dispositivo, y el análisis
+bloquea por semilla. La Figura~\ref{fig:barrido-grid} resume las 110
+ejecuciones de la FNN-TE.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.58\textwidth]{../outputs/figuras/fig12_barrido_grid.png}
+\caption{Barrido de qubits de la FNN-TE ($\lambda=10$, $L=3$) con las 110
+ejecuciones del CSV; $N$ bajo cada $n$ es el total. Los círculos llenos y
+líneas grises unen los 8 bloques completos ($n=2\ldots6$; $n=7$, 7 bloques) y
+los abiertos son ejecuciones sueltas sin bloque completo. Línea azul sólida:
+mediana; discontinua: media (sobre todas las mostradas). Estrella: mejor
+global ($n=4$, semilla 6), fuera de los bloques. (b)~$n$ ganador por bloque.}
+\label{fig:barrido-grid}
+\end{figure}
+
+El panel (a) de la Figura~\ref{fig:barrido-grid} muestra la caída inicial del
+error y su estancamiento; el panel (b), el número de qubits que gana en cada
+bloque. El Cuadro~\ref{tab:qubits} da las medianas, el rango y el test pareado.
+De ahí salen tres resultados:
+
+\begin{enumerate}
+\item \textbf{La FNN-TE mejora de $n=2$ a $n\approx4$ y luego satura.} La
+mediana pasa de $8{,}95\times10^{-4}$ ($n=2$) a $6{,}44\times10^{-4}$ ($n=4$)
+y $5{,}75\times10^{-4}$ ($n=5$); $n=6$ ($6{,}46\times10^{-4}$) y $n=7$
+($5{,}54\times10^{-4}$) quedan al mismo nivel. El test de Friedman sobre los 8
+bloques da $p=0{,}002$, pero frente a $n=5$ solo $n=2$ se distingue
+(Wilcoxon $p=0{,}008$); $n=3,4,6$ no ($p=0{,}08,0{,}84,0{,}46$). El ganador
+por semilla salta entre 3, 4, 5 y 6, y $n=5$ gana solo 3 de 8 bloques
+(binomial $p=0{,}20$). El mínimo en $n=5$ del barrido inicial era, por tanto,
+una realización favorable; la mejor ejecución global es $n=4$, semilla 6, con
+$3{,}056\times10^{-4}$. Lo robusto es que $n=2$ siempre es el peor.
+\item \textbf{La QNN-TE es plana en $n$: el límite no es de capacidad.} Con la
+codificación de Berger, sus configuraciones caen en $1{,}7$--$5{,}5\times10^{-2}$
+sin tendencia, y $n=7$ tampoco cambia el régimen ($1{,}941\times10^{-2}$).
+Todas quedan entre 5 y 16 veces por encima del $3{,}3843\times10^{-3}$
+reportado por los autores. Añadir qubits no la rescata; el fallo está en el
+mapeo entrenable a ángulos, no en el tamaño del circuito.
+\item \textbf{El límite de $n=7$ es de memoria del autograd.} Con 2\,400 puntos,
+la QNN-TE agota una GPU de 8\,GB en la retropropagación de segundo orden
+(\texttt{CUDA out of memory}), aunque el \emph{statevector} de 7 qubits ocupa
+solo 2\,KB. Lo que no cabe es el grafo de autograd, no la simulación cuántica.
+Particionar el residuo (\texttt{--pde-chunks 8}) lo evita a cambio de
+271,6 min por ejecución.
+\end{enumerate}
 
 \begin{table}[htbp]
 \centering
@@ -613,55 +649,13 @@ Parámetros (QNN-TE) & 44 & 66 & 88 & 110 & 132 & 154 & -- \\
 \end{tabular}
 \end{table}
 
-Tres observaciones:
-
-\begin{enumerate}
-\item \textbf{La FNN-TE mejora de $n=2$ a $n\approx4$ y luego satura.} La
-mediana pasa de $8{,}95\times10^{-4}$ ($n=2$) a $6{,}44\times10^{-4}$ ($n=4$)
-y $5{,}75\times10^{-4}$ ($n=5$); $n=6$ ($6{,}46\times10^{-4}$) y $n=7$
-($5{,}54\times10^{-4}$) quedan al mismo nivel (la media sigue la misma
-tendencia). El test de Friedman sobre los 8 bloques completos da $p=0{,}002$:
-hay efecto de $n$. Pero el único contraste pareado
-significativo frente a $n=5$ es $n=2$ (Wilcoxon $p=0{,}008$); $n=3$
-($p=0{,}08$), $n=4$ ($p=0{,}84$) y $n=6$ ($p=0{,}46$) no se distinguen. El
-ganador por semilla salta entre 3 (1 vez), 4 (3), 5 (3) y 6 (1):
-\textbf{$n=5$ gana en 3 de 8 semillas} (binomial $p=0{,}20$). El mínimo en
-$n=5$ del barrido inicial era, por tanto, una realización favorable; de
-hecho, la mejor ejecución de la FNN-TE de todo el estudio es $n=4$, semilla
-6, con $3{,}056\times10^{-4}$. Lo que sí es robusto es que $n=2$ es siempre
-el peor.
-\item \textbf{La QNN-TE es plana en $n$.} Sus cinco primeras configuraciones
-caen en $1,7$--$5,5\times10^{-2}$ sin tendencia; el séptimo qubit tampoco
-cambia el régimen (1,941$\times10^{-2}$); todas quedan entre 5 y 16 veces por
-encima del 3,3843$\times10^{-3}$ reportado por los autores. Añadir qubits no la rescata: su
-límite no es de capacidad.
-\item \textbf{Sí hay un límite de hardware medible.} Con $n=7$ y 2\,400
-puntos la QNN-TE agota una GPU de 8\,GB de memoria (\texttt{CUDA out of
-memory}) en la retropropagación de segundo orden; el \emph{statevector} de 7
-qubits son 128 amplitudes (unos 2\,KB). Lo que no cabe es el grafo de
-autograd, no la simulación cuántica. Particionando el residuo
-(\texttt{--pde-chunks 8}) la ejecución entra y tarda 271,6 min.
-\end{enumerate}
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.68\textwidth]{../outputs/figuras/fig12_barrido_grid.png}
-\caption{Barrido de qubits de la FNN-TE ($\lambda=10$, $L=3$) con las 110
-ejecuciones del CSV; $N$ bajo cada $n$ es el total. Los círculos llenos y
-líneas grises unen los 8 bloques completos ($n=2\ldots6$; $n=7$, 7 bloques) y
-los abiertos son ejecuciones sueltas sin bloque completo. Línea azul sólida:
-mediana; discontinua: media (sobre todas las mostradas). Estrella: mejor
-global ($n=4$, semilla 6), fuera de los bloques. (b)~$n$ ganador por bloque.}
-\label{fig:barrido-grid}
-\end{figure}
-
 \subsection{Mejor configuración encontrada de cada arquitectura}
 
-El barrido deja la mejor ejecución de la FNN-TE en $n=4$ (semilla 6) y la de
-la QNN-TE en $n=5$ (semilla 42), no en el $n=6$ del artículo, y confirma que
-añadir qubits no rescata a la QNN-TE. Combinado con el barrido de $\lambda$ de
-la Sección~\ref{sec:lambda}, deja la mejor configuración encontrada de cada
-arquitectura en el Cuadro~\ref{tab:mejores}.
+El barrido deja la mejor FNN-TE en $n=4$ (semilla 6) y la mejor QNN-TE en
+$n=5$ (semilla 42), no en el $n=6$ del artículo. Combinado con el barrido de
+$\lambda$, el Cuadro~\ref{tab:mejores} reúne la mejor ejecución de cada
+arquitectura. La FNN-TE queda a 1,16$\times$ del mejor error absoluto y la
+QNN-TE a 65$\times$; ambas usan 33 y 71 veces menos parámetros que la clásica.
 
 \begin{table}[htbp]
 \centering
@@ -686,30 +680,6 @@ $L_\infty$ vs.\ mejor clásica & 1,00$\times$ & 1,24$\times$ & 55,8$\times$ \\
 \bottomrule
 \end{tabular}
 \end{table}
-
-La mejor ejecución de la FNN-TE apareció en el grid con $n=4$, semilla 6 y
-$\lambda=10$ ($3{,}056\times10^{-4}$), la de la QNN-TE con $n=5$, semilla 42 y
-$\lambda=10$, y la mejor clásica a $\lambda=30$; ninguna coincide con la
-configuración del artículo. La FNN-TE queda a 1,16$\times$ del mejor error
-absoluto y la QNN-TE a 65$\times$, y ambas usan 33 y 71 veces menos parámetros
-que la clásica.
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.64\textwidth]{../outputs/figuras/fig09_heat_mejores.png}
-\caption{Mejor ejecución de cada arquitectura (Cuadro~\ref{tab:mejores}):
-clásica a $\lambda=30$, semilla 14; FNN-TE con $n=4$, semilla 6 y $\lambda=10$;
-QNN-TE con $n=5$ y $\lambda=10$. Es un \emph{máximo seleccionado} sobre las
-ejecuciones del CSV, no una ejecución representativa: sirve para ver el techo
-de cada arquitectura, no para compararlas entre sí. Las cuatro filas son las
-mismas que en la Figura~\ref{fig:paper}. El artículo reporta
-$L_2=1{,}0438\times10^{-3}$, $9{,}7227\times10^{-4}$ y $3{,}3843\times10^{-3}$, y
-$L_\infty=1{,}8992\times10^{-3}$, $2{,}1647\times10^{-3}$ y
-$6{,}4558\times10^{-3}$ para clásica, FNN-TE y QNN-TE; las mejores ejecuciones
-de la clásica y la FNN-TE quedan por debajo de los reportados por los autores en ambas normas, mientras
-que la QNN-TE queda por encima.}
-\label{fig:mejores}
-\end{figure}
 
 \section{Discusión}
 \label{sec:discusion}
@@ -737,7 +707,7 @@ $5{,}62\times10^{-4}$) y la FNN-TE $3{,}06\times10^{-4}$ a
 $4{,}86\times10^{-3}$ (mediana $7{,}26\times10^{-4}$). Las mejores
 ejecuciones absolutas son una clásica ($2{,}640\times10^{-4}$, semilla 14) y
 una FNN-TE ($3{,}056\times10^{-4}$, $n=4$, semilla 6), separadas por 16\,\%;
-cuál gana depende de la ejecución elegida (Figura~\ref{fig:mejores}).
+cuál gana depende de la ejecución elegida (Cuadro~\ref{tab:mejores}).
 
 Para aislar el efecto del modelo se usó un diseño \textbf{pareado}: 20 semillas
 idénticas por $\lambda$, con el mismo dispositivo y presupuesto de cómputo
@@ -769,7 +739,7 @@ Datos & \texttt{outputs/metricas\_todas.csv}, \texttt{outputs/ruido\_lab/lam\{10
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.50\textwidth]{../outputs/figuras/fig07_pares_heat_lambda30.png}
+\includegraphics[width=0.42\textwidth]{../outputs/figuras/fig07_pares_heat_lambda30.png}
 \caption{Los pares del contraste en ejes logarítmicos: cada número es una
 semilla con los dos modelos en condiciones idénticas. Círculos: $\lambda=30$
 (20 semillas), 19 por encima de la diagonal. Estrellas: $\lambda=10$
@@ -802,13 +772,10 @@ FNN-TE, queda dos órdenes por encima (Cuadro~\ref{tab:resultados}).
 
 \begin{itemize}
 \item \textbf{Simulador.} Todo corre con \texttt{default.qubit} en
-\texttt{float64} y expectativas analíticas. El coste crece con $2^n$: el
-tiempo de pared por evaluación de L-BFGS pasó de 0,155\,s ($n=2$) a 0,487\,s
-($n=7$) en la FNN-TE. En memoria, el \emph{statevector} de $n=7$ ocupa solo
-2\,KB, pero el grafo de autograd de segundo orden agota una GPU de 8\,GB con
-2\,400 puntos; con $n=6$ sí cabe. Particionar el residuo
-(\texttt{--pde-chunks 8}) lo evita a cambio de 271,6 min por ejecución. El
-límite de $n=7$ es de autograd, no de simulación cuántica.
+\texttt{float64} y expectativas analíticas. El tiempo de pared por evaluación
+de L-BFGS crece con $2^n$: pasó de 0,155\,s ($n=2$) a 0,487\,s ($n=7$) en la
+FNN-TE. El límite de memoria en $n=7$ descrito en el aporte es del grafo de
+autograd, no del \emph{statevector} de 2\,KB.
 \item \textbf{Optimizador.} L-BFGS con \texttt{strong\_wolfe} es el protocolo
 del artículo, pero sensible a la trayectoria: la misma semilla y configuración
 difieren 26\,\% entre CPU y GPU, y con 3 hilos en vez de 8 el error empeora
@@ -825,38 +792,32 @@ $\sim2\times10^{-5}$.
 \section{Conclusiones}
 
 \begin{enumerate}
-\item \textbf{La arquitectura del artículo se replica fielmente.} Estructura de
-compuertas, embedding $2\times10$ con $\tanh$ y escalado $\pi$, observable
-$\bigotimes_k Z_k$, L-BFGS con \texttt{strong\_wolfe} y 150 iteraciones:
-todo coincide con la Fig.~2 y la Sección~II-C del artículo
-(Figura~\ref{fig:circuitos}).
-\item \textbf{Con la configuración de referencia se reproduce su resultado.}
-La ejecución más cercana a su protocolo ($n=6$, $L=3$, semilla 42,
-$\lambda=10$) da 4,888$\times10^{-4}$ frente a 5,248$\times10^{-4}$ de la
-clásica: la FNN gana 6,9\,\% en $L_2$, con un cociente de 0,9314 frente al
-0,9315 del artículo.
-\item \textbf{Pero ese margen no sobrevive a un contraste riguroso.} En las 20
-semillas pareadas con $n=6$ y $\lambda=10$, la FNN da entre
-$3{,}53\times10^{-4}$ y $9{,}35\times10^{-4}$ (mediana
-$6{,}15\times10^{-4}$) y solo supera a la clásica en 6 de 20. En el contraste
-pareado en igualdad de condiciones (20 pares por $\lambda$, mismo dispositivo
-dentro de cada par, $n=6$), la clásica gana 19 de 20 semillas a $\lambda=30$ y
-14 de 20 a $\lambda=10$; la mediana del cociente es 2,18 y 1,16. De las 205 ejecuciones del CSV, 80 forman esos 40 pares; el resto
-son barridos y configuraciones heterogéneas. La dirección contraria al
-artículo se sostiene, con una ventaja clásica mayor a $\lambda=30$.
-\item \textbf{La ventaja que sí sostiene el trabajo es de eficiencia.} La
-FNN-TE alcanza el mismo orden de error con 236--284 parámetros frente a
-7\,851 (27--33$\times$ menos), que es la tesis de \emph{compact
-parameterization} del artículo.
-\item \textbf{La QNN-TE falla por representación, no por capacidad.} Añadir
-qubits no la mejora ($n=2\ldots7$, todas en $1{,}7$--$5{,}5\times10^{-2}$) y
-su error no depende del tamaño del circuito, aunque usa menos parámetros que la
-FNN. Queda 56--180$\times$ por detrás de la mejor FNN-TE.
-\item \textbf{El aporte de barrido de qubits} deja dos resultados
-transferibles: el error de la FNN satura a partir de $n\approx4$ ($n=5$, $4$ y
-$6$ no se distinguen; $n=2$ es siempre el peor), y existe un límite de memoria
-en $n=7$ por el autograd de segundo orden, no por el simulador cuántico.
-
+\item \textbf{La arquitectura y el resultado de referencia se reproducen.}
+Compuertas, embedding $2\times10$ con $\tanh$ y escalado $\pi$, observable
+$\bigotimes_k Z_k$, L-BFGS con \texttt{strong\_wolfe} y 150 iteraciones
+coinciden con el artículo (Figura~\ref{fig:circuitos}). Con $n=6$, $L=3$,
+semilla 42 y $\lambda=10$, la FNN-TE da $4{,}888\times10^{-4}$ frente a
+$5{,}248\times10^{-4}$ de la clásica: gana 6,9\,\% en $L_2$, con cociente
+0,9314 frente al 0,9315 reportado.
+\item \textbf{Ese margen no sobrevive a un contraste riguroso.} En 40 pares
+con igualdad de condiciones, la clásica gana 19 de 20 semillas a $\lambda=30$
+y 14 de 20 a $\lambda=10$ (mediana del cociente 2,18 y 1,16). La semilla 42 es
+una de las seis favorables a la FNN-TE cuando $\lambda=10$. Lo que sí se
+sostiene es la eficiencia: la FNN-TE iguala el orden de error con 236--284
+parámetros frente a 7\,851 (27--33$\times$ menos).
+\item \textbf{La Figura~\ref{fig:barrido-grid} muestra que la FNN-TE satura
+hacia $n\approx4$.} El error baja de $n=2$ a $n=4$ y luego se estanca: $n=4$,
+$5$ y $6$ no se distinguen, $n=2$ es siempre el peor y $n=5$ gana solo 3 de
+8 bloques. El mínimo en $n=5$ del barrido inicial era una realización
+favorable; la mejor ejecución global es $n=4$, semilla 6
+($3{,}056\times10^{-4}$).
+\item \textbf{La QNN-TE falla por representación, no por capacidad.} Su error
+es plano en $n$ ($1{,}7$--$5{,}5\times10^{-2}$ para $n=2\ldots7$), no depende
+del tamaño del circuito y queda 56--180$\times$ por detrás de la mejor FNN-TE.
+Añadir qubits no corrige el mapeo entrenable a ángulos de rotación.
+\item \textbf{El límite de $n=7$ es de autograd.} La simulación cuántica ocupa
+solo 2\,KB, pero el grafo de segundo orden con 2\,400 puntos agota una GPU de
+8\,GB. El cuello de botella es el entrenamiento, no el simulador.
 \end{enumerate}
 
 \renewcommand*{\bibfont}{\small}
